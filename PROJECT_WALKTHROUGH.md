@@ -91,8 +91,10 @@ Charts are presentation only. For example, `OverviewPage` calls `monthlySeries(r
 
 ## 10. How it was tested
 
-- **Unit tests (Vitest, 51 tests):** the finance functions, every alert rule, CSV validation errors, and a check that the demo data raises the intended flags and that the portfolio total equals the sum of the buildings. Run `npm test`.
-- **Browser tests (Playwright, 15 tests):** they open the real app in Chromium and check that filters change the numbers, sorting works, links and flags navigate, exports download valid CSVs, imports load and survive a refresh, bad files show row errors, mobile has no sideways scrolling, and the console stays error-free. Run `npm run test:e2e`.
+- **Unit tests (Vitest, 71 tests):** the finance functions, every alert rule, CSV validation errors, and a check that the demo data raises the intended flags and that the portfolio total equals the sum of the buildings. Run `npm test`.
+- **Browser tests (Playwright, 36 tests, 21 of them adversarial QA tests):** they open the real app in Chromium and check that filters change the numbers, sorting works, links and flags navigate, exports download valid CSVs, imports load and survive a refresh, bad files show row errors, mobile has no sideways scrolling, and the console stays error-free. Run `npm run test:e2e`.
+- **Independent reconciliation:** `npm run reconcile` recomputes the key figures from the raw CSV with plain string splitting and compares them with the app and its exports (66 checks).
+- **QA review:** Claude Code reviewed the app as a QA engineer and financial controller would. It found and fixed silent gaps when a building is missing a month, a "$0 budget" treated as a real budget, CSV formula injection, a misleading surplus %, and a summary sentence that blamed the wrong cause. See `docs/QA_REVIEW.md`.
 - Screenshots at desktop, tablet and phone sizes were reviewed by eye. That review found real bugs: a chart captured mid-animation, a 244px mobile overflow caused by a screen-reader label escaping a scroll container, and a clipped status column. All were fixed.
 
 ## 11. Where Claude Code helped
@@ -145,7 +147,7 @@ No. It is six fixed rules applied to the calculated numbers per building, for ex
 Reserve balance is an optional column, so a blank becomes `null`. The reserve metric then shows "unavailable" or "missing for X" rather than $0, and the reserve alert is skipped for that building. A blank in a required column, like payroll, is an error and the file is not loaded.
 
 **9. How did you make sure the numbers are right?**
-All calculations are pure functions in one file, with 51 unit tests, including a hand-calculable fixture and boundary cases for every alert. A test also checks that the portfolio total equals the sum of the buildings. Charts, tables and exports all call the same `summarize` function, so they cannot drift apart.
+All calculations are pure functions in one file, with 71 unit tests, including a hand-calculable fixture and boundary cases for every alert. A test also checks that the portfolio total equals the sum of the buildings. Charts, tables and exports all call the same `summarize` function, so they cannot drift apart.
 
 **10. How does changing the month filter update the whole page?**
 The filter lives in React context. Changing it updates state; `useScope` recomputes which records are in the period; each page's `useMemo` re-runs the finance functions on the new records; React re-renders. No values are hardcoded.
@@ -165,5 +167,8 @@ The thresholds are constants in `src/lib/alerts.ts` (`THRESHOLDS`). The quick fi
 **15. What would you do differently, or next?**
 Add prior-year comparison, because seasonality (heating in winter) makes month-over-month comparisons misleading. After that, a reserve projection against planned capital work, which is what boards worry about most.
 
-**16. How much of this did you write yourself?**
+**16. What did the QA review catch that the original tests missed?**
+The math was right; the problems were in what the numbers implied. If a building had no row for the selected month, it silently dropped out of the totals, so the portfolio looked smaller and healthier. A building with no budget showed its whole surplus as a favorable variance against an implied $0 budget. The fixes were a coverage check with an "Incomplete data" notice (also written into exports) and treating "no budget" as `null` rather than 0. The lesson: test what a reader would conclude, not only the arithmetic.
+
+**17. How much of this did you write yourself?**
 Answer honestly. Claude Code generated most of the code from my specification. My part was defining the problem and the financial rules, reviewing the logic, and verifying it with the tests and the hand-checked examples. This walkthrough is how I made sure I understand every piece.

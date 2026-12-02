@@ -55,8 +55,11 @@ export function DataPage() {
 
   const apply = () => {
     if (!parsed || parsed.errors.length || !parsed.records.length) return
-    importDataset(parsed.records, parsed.text, parsed.fileName)
-    setMessage(`Loaded ${parsed.records.length} records from ${parsed.fileName}. Every page now uses this dataset.`)
+    const saved = importDataset(parsed.records, parsed.text, parsed.fileName)
+    setMessage(
+      `Loaded ${parsed.records.length} records from ${parsed.fileName}. Every page now uses this dataset.` +
+        (saved ? '' : ' The browser had no room to save it, so it will be gone after a refresh.'),
+    )
     setParsed(null)
   }
 

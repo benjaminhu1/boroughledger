@@ -44,15 +44,21 @@ export function buildManagementSummary(
   // 3. Which property drove the variance (portfolio scope only)
   const byProperty = summarizeByProperty(records, periodEnd)
   if (byProperty.length > 1) {
-    const worst = [...byProperty].sort((a, b) => a.summary.surplusVariance - b.summary.surplusVariance)[0]
-    if (worst.summary.surplusVariance < 0) {
-      const topCategory = EXPENSE_CATEGORIES.map((c) => ({
-        c,
-        over: worst.summary.expenses[c] - worst.summary.expenseBudgets[c],
-      })).sort((a, b) => b.over - a.over)[0]
+    const budgeted = byProperty.filter((p) => p.summary.surplusVariance !== null)
+    const worst = [...budgeted].sort((a, b) => (a.summary.surplusVariance as number) - (b.summary.surplusVariance as number))[0]
+    if (worst && (worst.summary.surplusVariance as number) < 0) {
+      const ws = worst.summary
+      const topCategory = EXPENSE_CATEGORIES.map((c) => ({ c, over: ws.expenses[c] - ws.expenseBudgets[c] })).sort((a, b) => b.over - a.over)[0]
+      const incomeShortfall = -ws.incomeVariance
+      // Name whichever moved the surplus more: an income shortfall or the largest expense overrun
+      const driver =
+        incomeShortfall > 0 && incomeShortfall >= topCategory.over
+          ? `, driven mainly by income ${formatCurrency(incomeShortfall)} below budget`
+          : topCategory.over > 0
+            ? `, driven mainly by ${EXPENSE_LABELS[topCategory.c].toLowerCase()} (${formatCurrency(topCategory.over)} over budget)`
+            : ''
       lines.push(
-        `${worst.property.name} had the largest adverse surplus variance, ${formatSignedCurrency(worst.summary.surplusVariance)} against budget` +
-          (topCategory.over > 0 ? `, driven mainly by ${EXPENSE_LABELS[topCategory.c].toLowerCase()}.` : '.'),
+        `${worst.property.name} had the largest adverse surplus variance, ${formatSignedCurrency(ws.surplusVariance)} against budget${driver}.`,
       )
     }
 

@@ -40,7 +40,9 @@ export function formatCompactCurrency(value: number): string {
 
 export function formatPercent(value: number | null | undefined, digits = 1): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return 'N/A'
-  return `${value.toFixed(digits)}%`
+  const fixed = value.toFixed(digits)
+  // Typographic minus, matching signed amounts; no "-0.0%" after rounding
+  return Number(fixed) === 0 ? `${(0).toFixed(digits)}%` : `${fixed.replace('-', '−')}%`
 }
 
 export function formatSignedPercent(value: number | null | undefined, digits = 1): string {

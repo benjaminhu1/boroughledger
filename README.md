@@ -38,6 +38,7 @@ npm install
 npm run dev        # http://localhost:5173
 npm run build      # type-check + production build
 npm test           # unit tests (Vitest)
+npm run reconcile  # recompute key figures from the raw CSV and compare with the app
 npx playwright install chromium   # once
 npm run test:e2e   # browser tests + screenshots (builds and serves the app)
 ```
@@ -93,8 +94,10 @@ The demo dataset goes through the same CSV parser and validator as an uploaded f
 
 ## Testing
 
-- **Unit tests (51):** calculations against a hand-checkable fixture ($100k income, $70k expenses, $65k budget, giving a $30k surplus, 30% margin and −$5,000 / −7.69% expense variance), variance signs, zero budgets, the weighted collection rate, latest-month balances, missing data, every alert rule and its boundary, and CSV validation errors. Another test checks that the demo dataset raises the intended flags and that portfolio totals equal the sum of the buildings.
-- **Browser tests (15):** filters change the numbers, sorting, row and flag navigation, every sidebar link, all three CSV exports, valid import (including surviving a refresh), reset, invalid import errors, empty states, the mobile drawer, no horizontal overflow at 390px on any page, and no browser console errors.
+- **Unit tests (71):** calculations against a hand-checkable fixture ($100k income, $70k expenses, $65k budget, giving a $30k surplus, 30% margin and −$5,000 / −7.69% expense variance), variance signs, zero budgets, the weighted collection rate, latest-month balances, missing data, every alert rule and its boundary, and CSV validation errors. Another test checks that the demo dataset raises the intended flags and that portfolio totals equal the sum of the buildings.
+- **Browser tests (36):** filters change the numbers, sorting, row and flag navigation, every sidebar link, all three CSV exports, valid import (including surviving a refresh), reset, invalid import errors, empty states, the mobile drawer, no horizontal overflow at 390px on any page, and no browser console errors.
+- **QA review:** `tests/e2e/qa.spec.ts` tries to break the app: malformed, duplicate and Excel-saved files, zero budgets, missing months, formula injection, corrupt saved state, and refreshing on every page. It also checks that the screen matches the downloaded files. `npm run reconcile` recomputes the key figures from the raw CSV without using the app's code. The findings, fixes and remaining limitations are in [docs/QA_REVIEW.md](docs/QA_REVIEW.md).
+- **Security headers:** `vercel.json` sets a Content-Security-Policy with `connect-src 'self'`, so the browser itself blocks any request to an outside server. `vite preview` serves the same headers, so the browser tests run under them.
 
 ## Known limitations
 
@@ -103,7 +106,9 @@ The demo dataset goes through the same CSV parser and validator as an uploaded f
 - Delinquent account counts in the demo data are estimated from balances, since there are no resident-level records by design.
 - Prior-period comparison covers the previous month only; there is no prior-year comparison.
 - No Excel import yet. Save as CSV first.
-- No authentication or multi-user support; data lives in your browser.
+- No authentication or multi-user support; data lives in your browser, unencrypted in `localStorage`.
+- If a building is missing months in the selected period, those months are left out of the totals and a notice says so. They are never counted as zero.
+- More edge cases are listed in [docs/QA_REVIEW.md](docs/QA_REVIEW.md#remaining-limitations).
 
 ## Future improvements
 

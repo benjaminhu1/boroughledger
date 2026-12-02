@@ -31,7 +31,7 @@ function VarianceBar({ value, maxAbs }: { value: number; maxAbs: number }) {
 
 export function PropertyPerformanceTable({ rows, compact = false }: { rows: Row[]; compact?: boolean }) {
   const navigate = useNavigate()
-  const maxAbs = Math.max(0, ...rows.map((r) => Math.abs(r.summary.surplusVariance)))
+  const maxAbs = Math.max(0, ...rows.map((r) => Math.abs(r.summary.surplusVariance ?? 0)))
 
   const columns: Column<Row>[] = [
     {
@@ -67,7 +67,8 @@ export function PropertyPerformanceTable({ rows, compact = false }: { rows: Row[
       header: 'vs budget',
       align: 'right',
       sortValue: (r) => r.summary.surplusVariance,
-      render: (r) => <VarianceBar value={r.summary.surplusVariance} maxAbs={maxAbs} />,
+      render: (r) =>
+        r.summary.surplusVariance === null ? <span className="text-muted">No budget</span> : <VarianceBar value={r.summary.surplusVariance} maxAbs={maxAbs} />,
     },
     {
       key: 'collection',

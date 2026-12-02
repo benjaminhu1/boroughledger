@@ -11,6 +11,7 @@ import { SummaryPanel } from '../components/dashboard/Kpis'
 import { TrendChart } from '../components/charts/OtherCharts'
 import { AlertList } from '../components/dashboard/AlertsPanel'
 import { EXPENSE_COLORS } from '../components/charts/chartKit'
+import { CoverageNotice } from '../components/dashboard/CoverageNotice'
 
 function Fact({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
@@ -81,6 +82,7 @@ export function PropertyDetailPage() {
         </Card>
       ) : (
         <div className="flex flex-col gap-4">
+          <CoverageNotice gaps={scope.gaps} />
           <SummaryPanel s={s} periodEnd={scope.periodEnd} capexNote="" showBalances={false} />
 
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">

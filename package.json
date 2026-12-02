@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "generate:data": "vite-node scripts/generate-demo-data.ts"
+    "generate:data": "vite-node scripts/generate-demo-data.ts",
+    "reconcile": "vite-node scripts/reconcile.ts"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.0",

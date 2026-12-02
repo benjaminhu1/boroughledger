@@ -8,13 +8,15 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import demoCsv from '../data/demo-data.csv?raw'
 import { parseFinancialCsv } from '../lib/csv'
-import { listMonths, listProperties, monthsInPeriod, filterRecords } from '../lib/finance'
+import { coverageGaps, listMonths, listProperties, monthsInPeriod, filterRecords } from '../lib/finance'
 import { formatMonth } from '../lib/formatters'
 import type { MonthlyRecord, Period, PeriodMode, Property } from '../types/finance'
 
 const DATASET_KEY = 'boroughledger:dataset'
 const FILTERS_KEY = 'boroughledger:filters'
-const DEFAULT_MONTH = '2026-11'
+const demoRecords = parseFinancialCsv(demoCsv).records
+// Default to the latest month in the demo data rather than a hardcoded date
+const DEFAULT_MONTH = listMonths(demoRecords).at(-1) ?? ''
 
 type DatasetSource = { kind: 'demo' } | { kind: 'imported'; fileName: string; importedAt: string }
 
@@ -28,13 +30,12 @@ type DataContextValue = {
   period: Period
   setMonth: (month: string) => void
   setMode: (mode: PeriodMode) => void
-  importDataset: (records: MonthlyRecord[], csvText: string, fileName: string) => void
+  /** Returns false if the file could not be saved for the next visit (storage full) */
+  importDataset: (records: MonthlyRecord[], csvText: string, fileName: string) => boolean
   resetToDemo: () => void
 }
 
 const DataContext = createContext<DataContextValue | null>(null)
-
-const demoRecords = parseFinancialCsv(demoCsv).records
 
 function loadStoredDataset(): { records: MonthlyRecord[]; source: DatasetSource } | null {
   try {
@@ -100,14 +101,23 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   const importDataset = useCallback((records: MonthlyRecord[], csvText: string, fileName: string) => {
     const importedAt = new Date().toISOString()
+    let saved = true
     try {
       localStorage.setItem(DATASET_KEY, JSON.stringify({ csv: csvText, fileName, importedAt }))
     } catch {
-      /* storage full: dataset still works for this session */
+      // Storage full: the dataset still works until the tab is closed, but an
+      // older saved import must not come back on refresh instead of this one
+      saved = false
+      try {
+        localStorage.removeItem(DATASET_KEY)
+      } catch {
+        /* ignore */
+      }
     }
     const latest = listMonths(records).at(-1)
     setDataset({ records, source: { kind: 'imported', fileName, importedAt } })
     if (latest) setFilters({ propertyId: 'all', period: { month: latest, mode: 'month' } })
+    return saved
   }, [])
 
   const resetToDemo = useCallback(() => {
@@ -157,6 +167,8 @@ export function useScope(propertyOverride?: string) {
       property,
       period,
       periodMonths,
+      /** Buildings missing months in this period (left out of those months' totals) */
+      gaps: coverageGaps(propertyRecords, periodMonths),
       periodEnd: period.month,
       propertyRecords,
       periodRecords,

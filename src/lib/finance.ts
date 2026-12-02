@@ -217,8 +217,11 @@ export type Summary = {
   expenseVariancePct: number | null
 
   surplus: number
-  budgetedSurplus: number
-  surplusVariance: number
+  /** False when every income and expense budget in scope is zero (no budget loaded) */
+  hasBudget: boolean
+  /** null when there is no budget, so a surplus is never shown as a variance against an implied $0 budget */
+  budgetedSurplus: number | null
+  surplusVariance: number | null
   margin: number | null
 
   chargesBilled: number
@@ -252,7 +255,8 @@ export function summarize(records: MonthlyRecord[], periodEnd?: string): Summary
   const opExpenses = sum(Object.values(expenses))
   const budgetedExpenses = sum(Object.values(expenseBudgets))
   const surplus = opIncome - opExpenses
-  const budgetedSurplus = budgetedIncome - budgetedExpenses
+  const hasBudget = budgetedIncome !== 0 || budgetedExpenses !== 0
+  const budgetedSurplus = hasBudget ? budgetedIncome - budgetedExpenses : null
   const incVar = revenueVariance(opIncome, budgetedIncome)
   const expVar = expenseVariance(opExpenses, budgetedExpenses)
 
@@ -275,8 +279,9 @@ export function summarize(records: MonthlyRecord[], periodEnd?: string): Summary
     expenseVariance: expVar,
     expenseVariancePct: variancePercent(expVar, budgetedExpenses),
     surplus,
+    hasBudget,
     budgetedSurplus,
-    surplusVariance: surplus - budgetedSurplus,
+    surplusVariance: budgetedSurplus === null ? null : surplus - budgetedSurplus,
     margin: surplusMargin(surplus, opIncome),
     chargesBilled: billed,
     currentCollected: collected,
@@ -312,4 +317,23 @@ export function monthlySeries(records: MonthlyRecord[], months: string[]) {
       budgetedExpenses: s.budgetedExpenses,
     }
   })
+}
+
+// ---------- Data coverage ----------
+
+export type CoverageGap = { property: Property; missingMonths: string[]; expected: number }
+
+/**
+ * Buildings in scope that are missing one or more months of the period.
+ * Their absent months are simply not in the totals, so the screens must say
+ * so instead of silently showing a smaller portfolio.
+ */
+export function coverageGaps(scopeRecords: MonthlyRecord[], periodMonths: string[]): CoverageGap[] {
+  if (periodMonths.length === 0) return []
+  return listProperties(scopeRecords)
+    .map((property) => {
+      const have = new Set(scopeRecords.filter((r) => r.property_id === property.id).map((r) => r.month))
+      return { property, missingMonths: periodMonths.filter((m) => !have.has(m)), expected: periodMonths.length }
+    })
+    .filter((g) => g.missingMonths.length > 0)
 }

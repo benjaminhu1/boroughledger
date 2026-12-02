@@ -46,7 +46,9 @@ export function generateAlerts(records: MonthlyRecord[], periodLabel: string, pe
         actual: s.surplus,
         target: s.budgetedSurplus,
         targetLabel: 'Budget',
-        explanation: `Expenses exceeded income by ${formatCurrency(-s.surplus)}; budget called for ${formatCurrency(s.budgetedSurplus)}.`,
+        explanation:
+          `Expenses exceeded income by ${formatCurrency(-s.surplus)}` +
+          (s.budgetedSurplus === null ? '; no budget was loaded.' : `; budget called for ${formatCurrency(s.budgetedSurplus)}.`),
         href: `/properties/${property.id}`,
       })
     }

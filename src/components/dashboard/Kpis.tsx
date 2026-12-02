@@ -156,13 +156,17 @@ export function SummaryPanel({ s, periodEnd, capexNote, showBalances = true }: {
       definition="Operating income minus operating expenses"
       value={formatCurrency(s.surplus)}
       delta={
-        <Delta
-          direction={directionOf(s.surplusVariance, 0.5)}
-          favorable={s.surplusVariance >= 0}
-          text={formatSignedCurrency(s.surplusVariance)}
-        />
+        s.surplusVariance === null ? (
+          <span className="text-[12px] text-muted">No budget</span>
+        ) : (
+          <Delta
+            direction={directionOf(s.surplusVariance, 0.5)}
+            favorable={s.surplusVariance >= 0}
+            text={formatSignedCurrency(s.surplusVariance)}
+          />
+        )
       }
-      basis={s.margin === null ? 'vs budget' : `vs budget, ${formatPercent(s.margin)} margin`}
+      basis={[s.surplusVariance === null ? null : 'vs budget', s.margin === null ? null : `${formatPercent(s.margin)} margin`].filter(Boolean).join(', ')}
     />,
     <Metric
       key="collection"
@@ -188,8 +192,8 @@ export function SummaryPanel({ s, periodEnd, capexNote, showBalances = true }: {
       label: 'Reserve funds',
       value: formatCurrency(reserve),
       note:
-        reserve !== null && reserveTarget
-          ? `${formatPercent((reserve / reserveTarget) * 100, 0)} of minimum`
+        reserve !== null && reserveTarget && !s.balances.reserveFund.missingFor.length && !s.balances.reserveTarget.missingFor.length
+          ? `${formatPercent((reserve / reserveTarget) * 100, 0)} of combined minimum`
           : balanceNote(s.balances.reserveFund, asOf),
     },
     { label: 'Capital expenditures', value: formatCurrency(s.capitalExpenditures), note: s.capitalExpenditures === null ? 'Not reported' : capexNote },

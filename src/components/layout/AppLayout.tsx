@@ -97,7 +97,7 @@ function Header({ onOpenMenu }: { onOpenMenu: () => void }) {
   }
 
   const exportSummary = () => {
-    const csv = propertySummaryCsv(scope.periodRecords, scope.periodLabel, scope.periodEnd)
+    const csv = propertySummaryCsv(scope.periodRecords, scope.periodLabel, scope.periodEnd, scope.gaps)
     downloadText(`boroughledger-${fileSlug(scope.property?.name ?? 'portfolio', scope.periodLabel)}.csv`, csv)
   }
 

@@ -11,6 +11,7 @@ import { KpiBand, KpiCard } from '../components/dashboard/Kpis'
 import { Delta, directionOf } from '../components/ui/Delta'
 import { BudgetActualChart } from '../components/charts/OtherCharts'
 import { SortableTable, type Column } from '../components/tables/SortableTable'
+import { CoverageNotice } from '../components/dashboard/CoverageNotice'
 
 /** Variances worse than this share of budget are called out as significant. */
 const SIGNIFICANT_PCT = 10
@@ -133,6 +134,7 @@ export function BudgetPage() {
         </Card>
       ) : (
         <div className="flex flex-col gap-4">
+          <CoverageNotice gaps={scope.gaps} />
           <KpiBand cols={5}>
             <KpiCard label="Budgeted operating income" value={formatCurrency(s.budgetedIncome)} />
             <KpiCard
@@ -154,13 +156,15 @@ export function BudgetPage() {
             />
             <KpiCard
               label="Operating surplus variance"
-              value={formatSignedCurrency(s.surplusVariance)}
+              value={s.surplusVariance === null ? 'N/A' : formatSignedCurrency(s.surplusVariance)}
               delta={
-                <Delta
-                  direction={directionOf(s.surplusVariance, 0.5)}
-                  favorable={s.surplusVariance >= 0}
-                  text={s.surplusVariance >= 0 ? 'Better than budget' : 'Worse than budget'}
-                />
+                s.surplusVariance === null ? undefined : (
+                  <Delta
+                    direction={directionOf(s.surplusVariance, 0.5)}
+                    favorable={s.surplusVariance >= 0}
+                    text={s.surplusVariance >= 0 ? 'Better than budget' : 'Worse than budget'}
+                  />
+                )
               }
               caption={`Actual ${formatCurrency(s.surplus)}, budget ${formatCurrency(s.budgetedSurplus)}`}
             />
@@ -169,9 +173,9 @@ export function BudgetPage() {
           <div className="flex max-w-[110ch] gap-2.5 px-1 text-[12.5px] leading-relaxed text-muted">
             <Info aria-hidden className="mt-0.5 size-4 shrink-0 text-forest" />
             <p>
-              <span className="font-medium text-ink">Sign convention.</span> variances are shown as favorable (+) or unfavorable (−). For income,
+              <span className="font-medium text-ink">Sign convention.</span> Variances are shown as favorable (+) or unfavorable (−). For income,
               variance = actual − budget. For expenses, variance = budget − actual, so spending under budget is positive. % variance = variance ÷
-              |budget|; it reads N/A when the budget is zero. Unfavorable variances of {SIGNIFICANT_PCT}% or more (or with no budget) are marked “Significant”.
+              |budget|; it reads N/A when the budget is zero, and is not shown for the operating surplus, where a small budgeted surplus would make the ratio misleading. Unfavorable variances of {SIGNIFICANT_PCT}% or more (or with no budget) are marked “Significant”.
             </p>
           </div>
 
@@ -214,10 +218,11 @@ export function BudgetPage() {
                       </th>
                       <td className="num px-3 py-2.5 text-right">{formatCurrency(s.budgetedSurplus)}</td>
                       <td className="num px-3 py-2.5 text-right">{formatCurrency(s.surplus)}</td>
-                      <td className={`num px-3 py-2.5 text-right ${s.surplusVariance < 0 ? 'text-negative' : 'text-positive'}`}>
+                      <td className={`num px-3 py-2.5 text-right ${s.surplusVariance === null ? 'text-muted' : s.surplusVariance < 0 ? 'text-negative' : 'text-positive'}`}>
                         {formatSignedCurrency(s.surplusVariance)}
                       </td>
-                      <td className="num px-3 py-2.5 text-right">{formatSignedPercent(variancePercent(s.surplusVariance, s.budgetedSurplus))}</td>
+                      {/* No % for the surplus: a small budgeted surplus makes the ratio meaningless (e.g. −3,464%) */}
+                      <td className="num px-3 py-2.5 text-right text-muted">—</td>
                       <td className="pr-5" />
                     </tr>
                   ) : undefined

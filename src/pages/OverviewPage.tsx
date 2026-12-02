@@ -12,6 +12,7 @@ import { ExpenseDonut } from '../components/charts/ExpenseDonut'
 import { PropertyPerformanceTable } from '../components/dashboard/PropertyPerformanceTable'
 import { AlertsPanel } from '../components/dashboard/AlertsPanel'
 import { ManagementSummary } from '../components/dashboard/ManagementSummary'
+import { CoverageNotice } from '../components/dashboard/CoverageNotice'
 
 export function OverviewPage() {
   const scope = useScope()
@@ -53,6 +54,7 @@ export function OverviewPage() {
         </Card>
       ) : (
         <div className="flex flex-col gap-4">
+          <CoverageNotice gaps={scope.gaps} />
           <SummaryPanel
             s={summary}
             periodEnd={periodEnd}

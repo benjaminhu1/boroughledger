@@ -10,6 +10,7 @@ import { KpiBand, KpiCard } from '../components/dashboard/Kpis'
 import { Delta, directionOf } from '../components/ui/Delta'
 import { AgingBar } from '../components/charts/AgingBar'
 import { SortableTable, type Column } from '../components/tables/SortableTable'
+import { CoverageNotice } from '../components/dashboard/CoverageNotice'
 
 type Row = { property: Property; summary: Summary }
 
@@ -102,6 +103,7 @@ export function CollectionsPage() {
         </Card>
       ) : (
         <div className="flex flex-col gap-4">
+          <CoverageNotice gaps={scope.gaps} />
           <KpiBand cols={5}>
             <KpiCard label="Charges billed" value={formatCurrency(s.chargesBilled)} caption="Maintenance, common charges, parking" />
             <KpiCard label="Paid on current charges" value={formatCurrency(s.currentCollected)} caption="Excludes recovered arrears" />

@@ -81,7 +81,7 @@ export function validateRows(headers: string[], rows: Record<string, string>[]):
   }
 
   const seen = new Map<string, number>()
-  const identity = new Map<string, { name: string; type: string; units: number; row: number }>()
+  const identity = new Map<string, { name: string; borough: string; type: string; units: number; row: number }>()
 
   rows.forEach((raw, i) => {
     const rowNum = i + 2 // +1 for header, +1 for 1-based numbering
@@ -153,9 +153,9 @@ export function validateRows(headers: string[], rows: Record<string, string>[]):
     }
     if (id && type && typeof units === 'number') {
       const prev = identity.get(id)
-      if (!prev) identity.set(id, { name: get('property_name'), type, units, row: rowNum })
-      else if (prev.name !== get('property_name') || prev.type !== type || prev.units !== units) {
-        err(undefined, `Property ${id} has a different name, type or unit count than on row ${prev.row}.`)
+      if (!prev) identity.set(id, { name: get('property_name'), borough: get('borough'), type, units, row: rowNum })
+      else if (prev.name !== get('property_name') || prev.borough !== get('borough') || prev.type !== type || prev.units !== units) {
+        err(undefined, `Property ${id} has a different name, borough, type or unit count than on row ${prev.row}.`)
       }
     }
 

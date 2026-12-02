@@ -120,8 +120,8 @@ export function PropertiesPage() {
                     </div>
                     <div>
                       <dt className="text-muted">Surplus vs budget</dt>
-                      <dd className={cx('font-medium', s.surplusVariance < 0 ? 'text-negative' : 'text-positive')}>
-                        {formatSignedCurrency(s.surplusVariance)}
+                      <dd className={cx('font-medium', s.surplusVariance === null ? 'text-muted' : s.surplusVariance < 0 ? 'text-negative' : 'text-positive')}>
+                        {s.surplusVariance === null ? 'No budget' : formatSignedCurrency(s.surplusVariance)}
                       </dd>
                     </div>
                     <div>

@@ -5,7 +5,7 @@ import type { FinancialAlert } from '../../types/finance'
 import { formatCurrency, formatPercent } from '../../lib/formatters'
 import { Card, CardHeader, cx } from '../ui/primitives'
 
-const fmt = (a: FinancialAlert, v: number) => (a.unit === 'percent' ? formatPercent(v) : formatCurrency(v))
+const fmt = (a: FinancialAlert, v: number | null) => (v === null ? 'none' : a.unit === 'percent' ? formatPercent(v) : formatCurrency(v))
 
 /** Severity marker: a colored bar plus the word, never color alone. */
 function Severity({ level }: { level: FinancialAlert['severity'] }) {

@@ -5,6 +5,7 @@ import '@fontsource-variable/geist'
 import './index.css'
 import { DataProvider } from './state/DataContext'
 import { AppLayout } from './components/layout/AppLayout'
+import { ErrorBoundary } from './components/layout/ErrorBoundary'
 import { OverviewPage } from './pages/OverviewPage'
 import { PropertiesPage } from './pages/PropertiesPage'
 import { PropertyDetailPage } from './pages/PropertyDetailPage'
@@ -33,21 +34,23 @@ function NotFound() {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <DataProvider>
-      <BrowserRouter>
-        <Routes>
-          <Route element={<AppLayout />}>
-            <Route index element={<OverviewPage />} />
-            <Route path="properties" element={<PropertiesPage />} />
-            <Route path="properties/:id" element={<PropertyDetailPage />} />
-            <Route path="reports" element={<ReportsPage />} />
-            <Route path="budget" element={<BudgetPage />} />
-            <Route path="collections" element={<CollectionsPage />} />
-            <Route path="data" element={<DataPage />} />
-            <Route path="*" element={<NotFound />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
-    </DataProvider>
+    <ErrorBoundary>
+      <DataProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route element={<AppLayout />}>
+              <Route index element={<OverviewPage />} />
+              <Route path="properties" element={<PropertiesPage />} />
+              <Route path="properties/:id" element={<PropertyDetailPage />} />
+              <Route path="reports" element={<ReportsPage />} />
+              <Route path="budget" element={<BudgetPage />} />
+              <Route path="collections" element={<CollectionsPage />} />
+              <Route path="data" element={<DataPage />} />
+              <Route path="*" element={<NotFound />} />
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </DataProvider>
+    </ErrorBoundary>
   </StrictMode>,
 )
