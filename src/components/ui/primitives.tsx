@@ -14,7 +14,7 @@ export function Card({ className, children, as: Tag = 'section', ...rest }: {
   'aria-labelledby'?: string
 }) {
   return (
-    <Tag className={cx('min-w-0 rounded-lg border border-line bg-card shadow-[0_1px_2px_rgba(23,43,41,0.04)]', className)} {...rest}>
+    <Tag className={cx('min-w-0 rounded-lg border border-line bg-card', className)} {...rest}>
       {children}
     </Tag>
   )
@@ -29,10 +29,10 @@ export function CardHeader({ title, id, description, action }: {
   return (
     <div className="flex flex-wrap items-start justify-between gap-3 px-5 pt-4 pb-3">
       <div className="min-w-0">
-        <h2 id={id} className="text-[16px] font-semibold tracking-[-0.01em] text-ink">
+        <h2 id={id} className="text-[15px] font-semibold tracking-[-0.01em] text-ink">
           {title}
         </h2>
-        {description && <p className="mt-0.5 text-[12.5px] text-muted">{description}</p>}
+        {description && <p className="mt-0.5 text-[12.5px] leading-snug text-muted">{description}</p>}
       </div>
       {action}
     </div>

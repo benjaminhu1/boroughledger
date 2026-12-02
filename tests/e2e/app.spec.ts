@@ -34,7 +34,7 @@ test('property and period filters change the numbers', async ({ page }) => {
   const riversideNov = await income.innerText()
   await page.getByRole('combobox', { name: 'Reporting month' }).selectOption('2026-10')
   await expect(income).not.toHaveText(riversideNov)
-  await page.getByRole('button', { name: 'Year to date' }).click()
+  await page.getByRole('button', { name: 'YTD' }).click()
   await expect(page.getByText(/Year to date through October 2026/).first()).toBeVisible()
 })
 

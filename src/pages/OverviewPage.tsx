@@ -6,7 +6,7 @@ import { generateAlerts } from '../lib/alerts'
 import { buildManagementSummary } from '../lib/summary'
 import { formatMonth } from '../lib/formatters'
 import { Card, CardHeader, EmptyState, PageHeader } from '../components/ui/primitives'
-import { BalanceStrip, KpiRow } from '../components/dashboard/Kpis'
+import { SummaryPanel } from '../components/dashboard/Kpis'
 import { IncomeExpenseChart } from '../components/charts/IncomeExpenseChart'
 import { ExpenseDonut } from '../components/charts/ExpenseDonut'
 import { PropertyPerformanceTable } from '../components/dashboard/PropertyPerformanceTable'
@@ -53,11 +53,10 @@ export function OverviewPage() {
         </Card>
       ) : (
         <div className="flex flex-col gap-4">
-          <KpiRow s={summary} />
-          <BalanceStrip
+          <SummaryPanel
             s={summary}
             periodEnd={periodEnd}
-            capexLabel={scope.period.mode === 'ytd' ? 'Year to date, funded from reserves' : `${formatMonth(periodEnd, 'short')}, funded from reserves`}
+            capexNote={scope.period.mode === 'ytd' ? 'Year to date, from reserves' : `${formatMonth(periodEnd, 'short')}, from reserves`}
           />
 
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
@@ -79,28 +78,32 @@ export function OverviewPage() {
             </Card>
           </div>
 
+          {/* On small screens the flags come before the table and summary */}
           <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-3">
-            <Card aria-labelledby="pp-title" className="overflow-hidden xl:col-span-2">
-              <CardHeader
-                id="pp-title"
-                title="Property performance"
-                description="Sorted by surplus vs budget, worst first. Select a building for details."
-                action={
-                  <Link to="/properties" className="text-[12.5px] font-medium text-forest hover:underline">
-                    All properties
-                  </Link>
-                }
+            <div className="xl:col-start-3 xl:row-start-1">
+              <AlertsPanel alerts={alerts} />
+            </div>
+            <div className="flex min-w-0 flex-col gap-4 xl:col-span-2 xl:col-start-1 xl:row-start-1">
+              <Card aria-labelledby="pp-title" className="overflow-hidden">
+                <CardHeader
+                  id="pp-title"
+                  title="Property performance"
+                  description="Sorted by surplus vs budget, worst first. Select a building for details."
+                  action={
+                    <Link to="/properties" className="text-[12.5px] font-medium text-forest hover:underline">
+                      All properties
+                    </Link>
+                  }
+                />
+                <PropertyPerformanceTable rows={byProperty} compact />
+              </Card>
+              <ManagementSummary
+                lines={summaryLines}
+                title={`BoroughLedger management summary: ${scopeLabel}, ${periodLabel}`}
+                fileLabel={`${scope.property?.name ?? 'portfolio'} ${periodLabel}`}
               />
-              <PropertyPerformanceTable rows={byProperty} compact />
-            </Card>
-            <AlertsPanel alerts={alerts} />
+            </div>
           </div>
-
-          <ManagementSummary
-            lines={summaryLines}
-            title={`BoroughLedger management summary: ${scopeLabel}, ${periodLabel}`}
-            fileLabel={`${scope.property?.name ?? 'portfolio'} ${periodLabel}`}
-          />
         </div>
       )}
     </>

@@ -54,7 +54,7 @@ export function SortableTable<T>({ columns, rows, rowKey, initialSort, caption, 
       <table className="num w-full border-collapse text-[13px]">
         <caption className="sr-only">{caption}</caption>
         <thead>
-          <tr className="border-y border-line bg-mist/70">
+          <tr className="border-y border-line bg-mist/60">
             {columns.map((c) => {
               const active = sort?.key === c.key
               const ariaSort = active ? (sort!.dir === 'asc' ? 'ascending' : 'descending') : undefined
@@ -74,13 +74,17 @@ export function SortableTable<T>({ columns, rows, rowKey, initialSort, caption, 
                       type="button"
                       onClick={() => toggle(c.key)}
                       className={cx(
-                        'inline-flex items-center gap-1 rounded hover:text-ink',
+                        'group inline-flex items-center gap-1 rounded hover:text-ink',
                         c.align === 'right' && 'flex-row-reverse',
                         active && 'text-ink',
                       )}
                     >
                       {c.header}
-                      <Icon aria-hidden className={cx('size-3', !active && 'opacity-40')} />
+                      {/* Only the active sort shows its arrow; others appear on hover/focus */}
+                      <Icon
+                        aria-hidden
+                        className={cx('size-3', !active && 'opacity-0 group-hover:opacity-50 group-focus-visible:opacity-50')}
+                      />
                     </button>
                   ) : (
                     c.header

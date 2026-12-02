@@ -57,7 +57,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           ))}
         </ul>
       </nav>
-      <div className="mt-auto rounded-md border border-white/10 bg-white/[0.04] p-3">
+      <div className="mt-auto border-t border-white/10 px-3 pt-4">
         <p className="flex items-center gap-2 text-[12.5px] font-medium text-white">
           <span aria-hidden className={cx('size-1.5 rounded-full', source.kind === 'demo' ? 'bg-[#9CC3AC]' : 'bg-[#E3B877]')} />
           {source.kind === 'demo' ? 'Demo workspace' : 'Imported data'}
@@ -101,9 +101,44 @@ function Header({ onOpenMenu }: { onOpenMenu: () => void }) {
     downloadText(`boroughledger-${fileSlug(scope.property?.name ?? 'portfolio', scope.periodLabel)}.csv`, csv)
   }
 
+  const filters = !isDataPage && (
+    <div className="flex flex-wrap items-center gap-2">
+      <Select
+        label="Property"
+        hideLabel
+        value={propertyId}
+        onChange={(e) => onPropertyChange(e.target.value)}
+        className="w-full sm:w-52"
+      >
+        <option value="all">All properties ({properties.length})</option>
+        {properties.map((p) => (
+          <option key={p.id} value={p.id}>
+            {p.name}
+          </option>
+        ))}
+      </Select>
+      <Select label="Reporting month" hideLabel value={period.month} onChange={(e) => setMonth(e.target.value)} className="min-w-0 flex-1 sm:w-40 sm:flex-none">
+        {[...months].reverse().map((m) => (
+          <option key={m} value={m}>
+            {formatMonth(m)}
+          </option>
+        ))}
+      </Select>
+      <SegmentedControl
+        label="Reporting period"
+        value={period.mode}
+        onChange={setMode}
+        options={[
+          { value: 'month', label: 'Month' },
+          { value: 'ytd', label: 'YTD' },
+        ]}
+      />
+    </div>
+  )
+
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-canvas/95 backdrop-blur print:hidden">
-      <div className="flex h-14 items-center gap-3 px-4 md:px-8">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 md:px-8">
         <button
           type="button"
           onClick={onOpenMenu}
@@ -116,7 +151,7 @@ function Header({ onOpenMenu }: { onOpenMenu: () => void }) {
           <ol className="flex items-center gap-1.5 truncate text-[13px] text-muted">
             {crumbs.map((c, i) => (
               <li key={c.to + i} className="flex items-center gap-1.5 truncate">
-                {i > 0 && <span aria-hidden>/</span>}
+                {i > 0 && <span aria-hidden className="text-[#B7C1BC]">/</span>}
                 {i === crumbs.length - 1 ? (
                   <span aria-current="page" className="truncate font-medium text-ink">
                     {c.label}
@@ -130,9 +165,13 @@ function Header({ onOpenMenu }: { onOpenMenu: () => void }) {
             ))}
           </ol>
         </nav>
+        {/* Filters sit inline on wide screens and drop to their own row below xl */}
+        {filters && <div className="order-last w-full xl:order-none xl:w-auto">{filters}</div>}
         {source.kind === 'demo' && (
-          <span className="hidden items-center gap-1.5 rounded border border-line bg-card px-2 py-1 text-[11.5px] text-muted sm:inline-flex">
-            <span aria-hidden className="size-1.5 rounded-full bg-[#7FA790]" />
+          <span
+            className="hidden items-center gap-1.5 rounded-md border border-dashed border-[#C9D0CC] px-2 py-1 text-[11.5px] text-muted sm:inline-flex"
+            title="All buildings and figures are fictional"
+          >
             Demo data
           </span>
         )}
@@ -142,40 +181,6 @@ function Header({ onOpenMenu }: { onOpenMenu: () => void }) {
           <span className="sm:hidden">Export</span>
         </Button>
       </div>
-      {!isDataPage && (
-        <div className="flex flex-wrap items-end gap-2 border-t border-line-soft px-4 py-2.5 md:px-8">
-          <Select
-            label="Property"
-            hideLabel
-            value={propertyId}
-            onChange={(e) => onPropertyChange(e.target.value)}
-            className="w-full sm:w-56"
-          >
-            <option value="all">All properties ({properties.length})</option>
-            {properties.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </Select>
-          <Select label="Reporting month" hideLabel value={period.month} onChange={(e) => setMonth(e.target.value)} className="w-[calc(50%-4px)] sm:w-44">
-            {[...months].reverse().map((m) => (
-              <option key={m} value={m}>
-                {formatMonth(m)}
-              </option>
-            ))}
-          </Select>
-          <SegmentedControl
-            label="Reporting period"
-            value={period.mode}
-            onChange={setMode}
-            options={[
-              { value: 'month', label: 'Month' },
-              { value: 'ytd', label: 'Year to date' },
-            ]}
-          />
-        </div>
-      )}
     </header>
   )
 }

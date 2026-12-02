@@ -5,6 +5,53 @@ import type { Summary, BalanceMetric } from '../../lib/finance'
 import { formatCurrency, formatMonth, formatPercent, formatSignedCurrency } from '../../lib/formatters'
 import { THRESHOLDS } from '../../lib/alerts'
 
+/**
+ * Metric label with its definition available on hover (title) and to screen
+ * readers, so the card itself stays numbers-first.
+ */
+function MetricLabel({ label, definition }: { label: string; definition?: string }) {
+  if (!definition) return <p className="text-[13px] text-muted">{label}</p>
+  return (
+    <p className="text-[13px] text-muted">
+      <span title={definition} className="cursor-help underline decoration-[#C9D0CC] decoration-dotted underline-offset-[3px]">
+        {label}
+      </span>
+      <span className="sr-only">: {definition}</span>
+    </p>
+  )
+}
+
+/** One metric: label, value, comparison and the number it was compared with. */
+function Metric({ label, definition, value, delta, basis, size = 'lg' }: {
+  label: string
+  definition?: string
+  value: string
+  delta?: ReactNode
+  basis?: string
+  size?: 'lg' | 'sm'
+}) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1">
+      <MetricLabel label={label} definition={definition} />
+      <p
+        className={cx(
+          'num leading-none font-semibold tracking-[-0.02em] text-ink',
+          size === 'lg' ? 'text-[28px]' : 'text-[18px]',
+        )}
+      >
+        {value}
+      </p>
+      {(delta || basis) && (
+        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+          {delta}
+          {basis && <span className="num text-[12px] text-muted">{basis}</span>}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** Stand-alone KPI card (used where a page needs a single row of figures). */
 export function KpiCard({ label, value, delta, caption, className }: {
   label: string
   value: string
@@ -13,136 +60,163 @@ export function KpiCard({ label, value, delta, caption, className }: {
   className?: string
 }) {
   return (
-    <Card as="div" className={cx('flex flex-col gap-1.5 px-5 py-4', className)}>
-      <p className="text-[13px] text-muted">{label}</p>
-      <p className="num text-[28px] leading-none font-semibold tracking-[-0.02em] text-ink">{value}</p>
+    <div className={cx('flex flex-col gap-1 px-5 py-4', className)}>
+      <MetricLabel label={label} />
+      <p className="num text-[24px] leading-none font-semibold tracking-[-0.02em] text-ink">{value}</p>
       <div className="mt-1 flex min-h-[18px] flex-col gap-0.5">
         {delta}
-        {caption && <p className="text-[11.5px] text-muted">{caption}</p>}
+        {caption && <p className="num text-[12px] text-muted">{caption}</p>}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * A band of figures separated by hairlines (1px gaps over the rule color),
+ * the shared summary pattern on every page.
+ */
+export function KpiBand({ children, cols = 4 }: { children: ReactNode; cols?: 4 | 5 }) {
+  return (
+    <Card as="div" className="overflow-hidden">
+      <div className={cx('grid gap-px bg-line-soft sm:grid-cols-2 [&>*]:bg-card', cols === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-5 sm:[&>*:last-child]:col-span-2 lg:[&>*:last-child]:col-span-1')}>
+        {children}
       </div>
     </Card>
   )
 }
 
-/** The four headline KPIs, shared by the overview and property detail pages. */
-export function KpiRow({ s }: { s: Summary }) {
-  const expOverPct = s.budgetedExpenses ? ((s.operatingExpenses - s.budgetedExpenses) / s.budgetedExpenses) * 100 : null
-  const crGap = s.collectionRate === null ? null : s.collectionRate - THRESHOLDS.collectionRateMin
-  return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <KpiCard
-        label="Operating income"
-        value={formatCurrency(s.operatingIncome)}
-        delta={
-          <Delta
-            direction={directionOf(s.incomeVariancePct)}
-            favorable={s.incomeVariance >= 0}
-            text={
-              s.incomeVariancePct === null
-                ? 'No budget'
-                : Math.abs(s.incomeVariancePct) < 0.05
-                  ? 'On budget'
-                  : `${formatPercent(Math.abs(s.incomeVariancePct))} ${s.incomeVariance >= 0 ? 'above' : 'below'} budget`
-            }
-          />
-        }
-        caption="Charges, parking, laundry and other income"
-      />
-      <KpiCard
-        label="Operating expenses"
-        value={formatCurrency(s.operatingExpenses)}
-        delta={
-          <Delta
-            direction={directionOf(expOverPct)}
-            favorable={s.expenseVariance >= 0}
-            text={
-              expOverPct === null
-                ? 'No budget'
-                : Math.abs(expOverPct) < 0.05
-                  ? 'On budget'
-                  : `${formatPercent(Math.abs(expOverPct))} ${expOverPct > 0 ? 'over' : 'under'} budget`
-            }
-          />
-        }
-        caption="Excludes capital expenditures"
-      />
-      <KpiCard
-        label="Operating surplus"
-        value={formatCurrency(s.surplus)}
-        delta={
-          <Delta
-            direction={directionOf(s.surplusVariance, 0.5)}
-            favorable={s.surplusVariance >= 0}
-            text={`${formatSignedCurrency(s.surplusVariance)} vs budget`}
-          />
-        }
-        caption={s.margin === null ? 'Margin unavailable' : `${formatPercent(s.margin)} of operating income`}
-      />
-      <KpiCard
-        label="Collection rate"
-        value={formatPercent(s.collectionRate)}
-        delta={
-          crGap === null ? undefined : (
-            <Delta
-              direction={directionOf(crGap)}
-              favorable={crGap >= 0}
-              text={`${crGap >= 0 ? '+' : '−'}${Math.abs(crGap).toFixed(1)} pts vs ${THRESHOLDS.collectionRateMin}% target`}
-            />
-          )
-        }
-        caption="Current charges collected ÷ billed"
-      />
-    </div>
-  )
+function expensesOverPct(s: Summary) {
+  return s.budgetedExpenses ? ((s.operatingExpenses - s.budgetedExpenses) / s.budgetedExpenses) * 100 : null
 }
 
 function balanceNote(m: BalanceMetric, asOf: string) {
-  if (m.value === null) return 'Not reported in this dataset'
+  if (m.value === null) return 'Not reported'
   if (m.missingFor.length) return `Missing for ${m.missingFor.join(', ')}`
-  return `As of ${asOf}`
+  return asOf
 }
 
-/** Secondary strip of point-in-time balances and capex. */
-export function BalanceStrip({ s, periodEnd, capexLabel }: { s: Summary; periodEnd: string; capexLabel: string }) {
-  const asOf = formatMonth(periodEnd, 'short') + ' month-end'
-  const reserveTarget = s.balances.reserveTarget.value
+/**
+ * Headline summary for the overview and property pages: four operating KPIs,
+ * with point-in-time balances as a quieter second tier underneath.
+ */
+export function SummaryPanel({ s, periodEnd, capexNote, showBalances = true }: {
+  s: Summary
+  periodEnd: string
+  capexNote: string
+  showBalances?: boolean
+}) {
+  const expOver = expensesOverPct(s)
+  const crGap = s.collectionRate === null ? null : s.collectionRate - THRESHOLDS.collectionRateMin
+  const incomePct = s.incomeVariancePct
+
+  const kpis = [
+    <Metric
+      key="income"
+      label="Operating income"
+      definition="Maintenance or common charges, parking and storage, laundry and other operating income"
+      value={formatCurrency(s.operatingIncome)}
+      delta={
+        <Delta
+          direction={directionOf(incomePct)}
+          favorable={s.incomeVariance >= 0}
+          text={
+            incomePct === null
+              ? 'No budget'
+              : Math.abs(incomePct) < 0.05
+                ? 'On budget'
+                : `${formatPercent(Math.abs(incomePct))} ${s.incomeVariance >= 0 ? 'above' : 'below'}`
+          }
+        />
+      }
+      basis={`Budget ${formatCurrency(s.budgetedIncome)}`}
+    />,
+    <Metric
+      key="expenses"
+      label="Operating expenses"
+      definition="Payroll, utilities, repairs, insurance, property taxes, management fees and administrative costs. Excludes capital expenditures."
+      value={formatCurrency(s.operatingExpenses)}
+      delta={
+        <Delta
+          direction={directionOf(expOver)}
+          favorable={s.expenseVariance >= 0}
+          text={
+            expOver === null
+              ? 'No budget'
+              : Math.abs(expOver) < 0.05
+                ? 'On budget'
+                : `${formatPercent(Math.abs(expOver))} ${expOver > 0 ? 'over' : 'under'}`
+          }
+        />
+      }
+      basis={`Budget ${formatCurrency(s.budgetedExpenses)}`}
+    />,
+    <Metric
+      key="surplus"
+      label="Operating surplus"
+      definition="Operating income minus operating expenses"
+      value={formatCurrency(s.surplus)}
+      delta={
+        <Delta
+          direction={directionOf(s.surplusVariance, 0.5)}
+          favorable={s.surplusVariance >= 0}
+          text={formatSignedCurrency(s.surplusVariance)}
+        />
+      }
+      basis={s.margin === null ? 'vs budget' : `vs budget, ${formatPercent(s.margin)} margin`}
+    />,
+    <Metric
+      key="collection"
+      label="Collection rate"
+      definition="Payments applied to this period's charges divided by charges billed, weighted by dollars"
+      value={formatPercent(s.collectionRate)}
+      delta={
+        crGap === null ? undefined : (
+          <Delta direction={directionOf(crGap)} favorable={crGap >= 0} text={`${crGap >= 0 ? '+' : '−'}${Math.abs(crGap).toFixed(1)} pts`} />
+        )
+      }
+      basis={`Target ${THRESHOLDS.collectionRateMin}%`}
+    />,
+  ]
+
+  const asOf = `${formatMonth(periodEnd, 'short')} month-end`
   const reserve = s.balances.reserveFund.value
-  const items = [
-    {
-      label: 'Outstanding receivables',
-      value: formatCurrency(s.balances.receivables.value),
-      note: balanceNote(s.balances.receivables, asOf),
-    },
-    {
-      label: 'Operating accounts',
-      value: formatCurrency(s.balances.operatingAccount.value),
-      note: balanceNote(s.balances.operatingAccount, asOf),
-    },
+  const reserveTarget = s.balances.reserveTarget.value
+  const balances = [
+    { label: 'Outstanding receivables', value: formatCurrency(s.balances.receivables.value), note: balanceNote(s.balances.receivables, asOf) },
+    { label: 'Operating accounts', value: formatCurrency(s.balances.operatingAccount.value), note: balanceNote(s.balances.operatingAccount, asOf) },
     {
       label: 'Reserve funds',
       value: formatCurrency(reserve),
       note:
-        reserve !== null && reserveTarget !== null
-          ? `${formatPercent((reserve / reserveTarget) * 100, 0)} of minimum target`
+        reserve !== null && reserveTarget
+          ? `${formatPercent((reserve / reserveTarget) * 100, 0)} of minimum`
           : balanceNote(s.balances.reserveFund, asOf),
     },
-    {
-      label: 'Capital expenditures',
-      value: formatCurrency(s.capitalExpenditures),
-      note: s.capitalExpenditures === null ? 'Not reported in this dataset' : capexLabel,
-    },
+    { label: 'Capital expenditures', value: formatCurrency(s.capitalExpenditures), note: s.capitalExpenditures === null ? 'Not reported' : capexNote },
   ]
+
   return (
-    <Card as="div" className="grid grid-cols-2 divide-line-soft lg:grid-cols-4 lg:divide-x">
-      {items.map((i, idx) => (
-        <div key={i.label} className={cx('px-5 py-3.5', idx < 2 && 'border-b border-line-soft lg:border-b-0', idx % 2 === 0 && 'border-r border-line-soft lg:border-r-0')}>
-          <p className="text-[12px] text-muted">{i.label}</p>
-          <p className="num mt-0.5 text-[18px] font-semibold tracking-[-0.01em] text-ink">{i.value}</p>
-          <p className="mt-0.5 truncate text-[11.5px] text-muted" title={i.note}>
-            {i.note}
-          </p>
-        </div>
-      ))}
+    <Card as="div" className="overflow-hidden">
+      <div className="grid gap-px bg-line-soft sm:grid-cols-2 lg:grid-cols-4">
+        {kpis.map((k, i) => (
+          <div key={i} className="bg-card px-5 py-4">
+            {k}
+          </div>
+        ))}
+      </div>
+      {showBalances && (
+        <dl className="grid grid-cols-2 gap-px border-t border-line bg-line-soft lg:grid-cols-4">
+          {balances.map((b) => (
+            <div key={b.label} className="min-w-0 bg-[#FAFBFA] px-5 py-3">
+              <dt className="text-[12px] text-muted">{b.label}</dt>
+              <dd className="num mt-0.5 text-[16px] font-semibold text-ink">{b.value}</dd>
+              <dd className="truncate text-[11.5px] text-muted" title={b.note}>
+                {b.note}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
     </Card>
   )
 }

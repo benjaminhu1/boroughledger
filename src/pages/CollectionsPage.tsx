@@ -6,9 +6,9 @@ import { formatCurrency, formatMonth, formatPercent } from '../lib/formatters'
 import { THRESHOLDS } from '../lib/alerts'
 import type { Property } from '../types/finance'
 import { Card, CardHeader, EmptyState, PageHeader, StatusTag } from '../components/ui/primitives'
-import { KpiCard } from '../components/dashboard/Kpis'
+import { KpiBand, KpiCard } from '../components/dashboard/Kpis'
 import { Delta, directionOf } from '../components/ui/Delta'
-import { AgingChart } from '../components/charts/OtherCharts'
+import { AgingBar } from '../components/charts/AgingBar'
 import { SortableTable, type Column } from '../components/tables/SortableTable'
 
 type Row = { property: Property; summary: Summary }
@@ -26,7 +26,7 @@ function splitReceivables(s: Summary) {
 export function CollectionsPage() {
   const scope = useScope()
   const navigate = useNavigate()
-  const { periodRecords, periodEnd, periodLabel, property, period } = scope
+  const { periodRecords, periodEnd, property, period } = scope
   const s = useMemo(() => summarize(periodRecords, periodEnd), [periodRecords, periodEnd])
   const rows = useMemo(() => summarizeByProperty(periodRecords, periodEnd), [periodRecords, periodEnd])
   const split = splitReceivables(s)
@@ -55,7 +55,7 @@ export function CollectionsPage() {
     },
     {
       key: 'current',
-      header: 'Unpaid this period',
+      header: 'Unpaid',
       align: 'right',
       sortValue: (r) => r.summary.chargesBilled - r.summary.currentCollected,
       render: (r) => formatCurrency(r.summary.chargesBilled - r.summary.currentCollected),
@@ -70,7 +70,7 @@ export function CollectionsPage() {
     },
     {
       key: 'delinquent',
-      header: 'Delinquent accts',
+      header: 'Delinquent',
       align: 'right',
       sortValue: (r) => r.summary.balances.delinquentAccounts.value,
       render: (r) => r.summary.balances.delinquentAccounts.value ?? '—',
@@ -102,9 +102,9 @@ export function CollectionsPage() {
         </Card>
       ) : (
         <div className="flex flex-col gap-4">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
-            <KpiCard label="Charges billed" value={formatCurrency(s.chargesBilled)} caption={`${periodLabel}, maintenance/common charges and parking`} />
-            <KpiCard label="Payments on current charges" value={formatCurrency(s.currentCollected)} caption="Excludes recovered arrears" />
+          <KpiBand cols={5}>
+            <KpiCard label="Charges billed" value={formatCurrency(s.chargesBilled)} caption="Maintenance, common charges, parking" />
+            <KpiCard label="Paid on current charges" value={formatCurrency(s.currentCollected)} caption="Excludes recovered arrears" />
             <KpiCard
               label="Collection rate"
               value={formatPercent(s.collectionRate)}
@@ -117,68 +117,54 @@ export function CollectionsPage() {
             <KpiCard
               label="Outstanding receivables"
               value={formatCurrency(split.total)}
-              caption={
-                split.total === null
-                  ? 'Aging not reported in this dataset'
-                  : period.mode === 'month'
-                    ? `${formatCurrency(split.currentUnpaid)} this month, ${formatCurrency(split.carriedOver)} carried over`
-                    : `As of ${formatMonth(periodEnd)}`
-              }
+              caption={split.total === null ? 'Aging not reported' : `At ${formatMonth(periodEnd, 'short')} month-end`}
             />
             <KpiCard
               label="Delinquent accounts"
               value={s.balances.delinquentAccounts.value === null ? 'N/A' : String(s.balances.delinquentAccounts.value)}
-              caption="Accounts 31+ days past due"
-              className="sm:col-span-2 xl:col-span-1"
+              caption="31+ days past due"
             />
-          </div>
+          </KpiBand>
 
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-            <Card aria-labelledby="aging-title">
-              <CardHeader id="aging-title" title="Receivables aging" description={`Balance at ${formatMonth(periodEnd)} month-end`} />
-              <div className="px-4 pb-2">
-                <AgingChart
-                  data={[
-                    { label: '0–30 days', value: aging.receivables_0_30.value },
-                    { label: '31–60', value: aging.receivables_31_60.value },
-                    { label: '61–90', value: aging.receivables_61_90.value },
-                    { label: 'Over 90', value: aging.receivables_over_90.value },
-                  ]}
-                />
-              </div>
-              <dl className="num grid grid-cols-2 gap-3 border-t border-line-soft px-5 py-3 text-[12.5px]">
-                <div>
-                  <dt className="text-muted">Over 60 days</dt>
-                  <dd className="font-semibold text-ink">
-                    {aging.receivables_61_90.value !== null && aging.receivables_over_90.value !== null
-                      ? formatCurrency(aging.receivables_61_90.value + aging.receivables_over_90.value)
-                      : '—'}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-muted">Share over 90 days</dt>
-                  <dd className="font-semibold text-ink">
-                    {split.total && aging.receivables_over_90.value !== null ? formatPercent((aging.receivables_over_90.value / split.total) * 100) : 'N/A'}
-                  </dd>
-                </div>
-              </dl>
-            </Card>
-            <Card aria-labelledby="coll-table" className="overflow-hidden xl:col-span-2">
-              <CardHeader
-                id="coll-table"
-                title="Collections by property"
-                description="“Unpaid this period” is from current charges; the rest of total receivables is carried over from earlier months."
+          <Card aria-labelledby="aging-title">
+            <CardHeader
+              id="aging-title"
+              title="Receivables aging"
+              description={`Balance owed at ${formatMonth(periodEnd)} month-end, by how long it has been outstanding`}
+            />
+            <div className="px-5 pb-5">
+              <AgingBar
+                buckets={[
+                  { label: '0–30 days', value: aging.receivables_0_30.value },
+                  { label: '31–60 days', value: aging.receivables_31_60.value },
+                  { label: '61–90 days', value: aging.receivables_61_90.value },
+                  { label: 'Over 90 days', value: aging.receivables_over_90.value },
+                ]}
               />
-              <SortableTable
-                caption="Collections by property"
-                columns={columns}
-                rows={rows}
-                rowKey={(r) => r.property.id}
-                initialSort={{ key: 'rate', dir: 'asc' }}
-                onRowClick={(r) => navigate(`/properties/${r.property.id}`)}
-              />
-            </Card>
-          </div>
+              {period.mode === 'month' && split.total !== null && (
+                <p className="num mt-4 border-t border-line-soft pt-3 text-[12.5px] text-muted">
+                  <span className="font-medium text-ink">{formatCurrency(split.currentUnpaid)}</span> is unpaid from {formatMonth(periodEnd)} charges;{' '}
+                  <span className="font-medium text-ink">{formatCurrency(split.carriedOver)}</span> is carried over from earlier months.
+                </p>
+              )}
+            </div>
+          </Card>
+
+          <Card aria-labelledby="coll-table" className="overflow-hidden">
+            <CardHeader
+              id="coll-table"
+              title="Collections by property"
+              description="Lowest collection rate first. “Unpaid” is from this period's charges; the rest of total receivables is older arrears."
+            />
+            <SortableTable
+              caption="Collections by property"
+              columns={columns}
+              rows={rows}
+              rowKey={(r) => r.property.id}
+              initialSort={{ key: 'rate', dir: 'asc' }}
+              onRowClick={(r) => navigate(`/properties/${r.property.id}`)}
+            />
+          </Card>
         </div>
       )}
     </>

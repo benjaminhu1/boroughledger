@@ -34,8 +34,8 @@ export function IncomeExpenseChart({ data, height = 260 }: { data: Point[]; heig
               cursor={{ fill: '#F1F4F2' }}
               content={<ChartTooltip labelFormatter={(m) => formatMonth(m)} />}
             />
-            <Bar dataKey="income" animationDuration={450} name="Operating income" fill={SERIES.income} radius={[3, 3, 0, 0]} maxBarSize={28} />
-            <Bar dataKey="expenses" animationDuration={450} name="Operating expenses" fill={SERIES.expenses} radius={[3, 3, 0, 0]} maxBarSize={28} />
+            <Bar dataKey="income" isAnimationActive={false} name="Operating income" fill={SERIES.income} radius={[3, 3, 0, 0]} maxBarSize={28} />
+            <Bar dataKey="expenses" isAnimationActive={false} name="Operating expenses" fill={SERIES.expenses} radius={[3, 3, 0, 0]} maxBarSize={28} />
           </BarChart>
         </ResponsiveContainer>
       </div>

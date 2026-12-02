@@ -7,7 +7,7 @@ import { generateAlerts } from '../lib/alerts'
 import { EXPENSE_LABELS, formatCurrency, formatMonth, formatPercent } from '../lib/formatters'
 import { EXPENSE_CATEGORIES } from '../types/finance'
 import { Card, CardHeader, EmptyState, PageHeader, StatusTag, cx } from '../components/ui/primitives'
-import { KpiRow } from '../components/dashboard/Kpis'
+import { SummaryPanel } from '../components/dashboard/Kpis'
 import { TrendChart } from '../components/charts/OtherCharts'
 import { AlertList } from '../components/dashboard/AlertsPanel'
 import { EXPENSE_COLORS } from '../components/charts/chartKit'
@@ -70,7 +70,7 @@ export function PropertyDetailPage() {
       </Link>
       <PageHeader
         title={property.name}
-        subtitle={`${property.borough} · ${property.type} · ${property.units} units · ${scope.periodLabel}`}
+        subtitle={`${property.type === 'Cooperative' ? 'Cooperative' : 'Condominium'} in ${property.borough}, ${property.units} units. ${scope.periodLabel}.`}
       />
 
       {scope.periodRecords.length === 0 ? (
@@ -81,7 +81,7 @@ export function PropertyDetailPage() {
         </Card>
       ) : (
         <div className="flex flex-col gap-4">
-          <KpiRow s={s} />
+          <SummaryPanel s={s} periodEnd={scope.periodEnd} capexNote="" showBalances={false} />
 
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
             <Card aria-labelledby="trend-title" className="xl:col-span-2">
@@ -131,7 +131,7 @@ export function PropertyDetailPage() {
                   const over = budget > 0 && actual > budget
                   const pct = budget > 0 ? ((actual - budget) / budget) * 100 : null
                   return (
-                    <li key={c} className="grid grid-cols-[150px_1fr_auto] items-center gap-3 max-sm:grid-cols-[1fr_auto]">
+                    <li key={c} className="grid grid-cols-[150px_1fr_196px] items-center gap-3 max-sm:grid-cols-[1fr_auto]">
                       <span className="text-ink">{EXPENSE_LABELS[c]}</span>
                       <span aria-hidden className="relative h-2.5 rounded-sm bg-line-soft max-sm:col-span-2 max-sm:row-start-2">
                         <span className="absolute inset-y-0 left-0 rounded-sm" style={{ width: `${(actual / maxCat) * 100}%`, background: EXPENSE_COLORS[c] }} />

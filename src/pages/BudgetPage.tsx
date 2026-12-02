@@ -7,7 +7,7 @@ import { EXPENSE_CATEGORIES, type ExpenseCategory } from '../types/finance'
 import { downloadText, toCsv } from '../lib/csv'
 import { fileSlug } from '../lib/exports'
 import { Button, Card, CardHeader, EmptyState, PageHeader, Select, StatusTag, type Tone } from '../components/ui/primitives'
-import { KpiCard } from '../components/dashboard/Kpis'
+import { KpiBand, KpiCard } from '../components/dashboard/Kpis'
 import { Delta, directionOf } from '../components/ui/Delta'
 import { BudgetActualChart } from '../components/charts/OtherCharts'
 import { SortableTable, type Column } from '../components/tables/SortableTable'
@@ -133,14 +133,14 @@ export function BudgetPage() {
         </Card>
       ) : (
         <div className="flex flex-col gap-4">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
-            <KpiCard label="Budgeted operating income" value={formatCurrency(s.budgetedIncome)} caption={periodLabel} />
+          <KpiBand cols={5}>
+            <KpiCard label="Budgeted operating income" value={formatCurrency(s.budgetedIncome)} />
             <KpiCard
               label="Actual operating income"
               value={formatCurrency(s.operatingIncome)}
               delta={<Delta direction={directionOf(s.incomeVariancePct)} favorable={s.incomeVariance >= 0} text={`${formatSignedCurrency(s.incomeVariance)} vs budget`} />}
             />
-            <KpiCard label="Budgeted operating expenses" value={formatCurrency(s.budgetedExpenses)} caption={periodLabel} />
+            <KpiCard label="Budgeted operating expenses" value={formatCurrency(s.budgetedExpenses)} />
             <KpiCard
               label="Actual operating expenses"
               value={formatCurrency(s.operatingExpenses)}
@@ -162,15 +162,14 @@ export function BudgetPage() {
                   text={s.surplusVariance >= 0 ? 'Better than budget' : 'Worse than budget'}
                 />
               }
-              caption={`Actual ${formatCurrency(s.surplus)} vs budget ${formatCurrency(s.budgetedSurplus)}`}
-              className="sm:col-span-2 xl:col-span-1"
+              caption={`Actual ${formatCurrency(s.surplus)}, budget ${formatCurrency(s.budgetedSurplus)}`}
             />
-          </div>
+          </KpiBand>
 
-          <div className="flex gap-2.5 rounded-lg border border-line bg-card px-4 py-3 text-[12.5px] text-ink">
+          <div className="flex max-w-[110ch] gap-2.5 px-1 text-[12.5px] leading-relaxed text-muted">
             <Info aria-hidden className="mt-0.5 size-4 shrink-0 text-forest" />
             <p>
-              <span className="font-medium">Sign convention:</span> variances are shown as favorable (+) or unfavorable (−). For income,
+              <span className="font-medium text-ink">Sign convention.</span> variances are shown as favorable (+) or unfavorable (−). For income,
               variance = actual − budget. For expenses, variance = budget − actual, so spending under budget is positive. % variance = variance ÷
               |budget|; it reads N/A when the budget is zero. Unfavorable variances of {SIGNIFICANT_PCT}% or more (or with no budget) are marked “Significant”.
             </p>
@@ -186,7 +185,7 @@ export function BudgetPage() {
               ))}
             </Select>
             <Select label="Variance" value={direction} onChange={(e) => setDirection(e.target.value as typeof direction)} className="w-full sm:w-48">
-              <option value="all">Favorable and unfavorable</option>
+              <option value="all">All variances</option>
               <option value="favorable">Favorable only</option>
               <option value="unfavorable">Unfavorable only</option>
             </Select>
@@ -206,7 +205,7 @@ export function BudgetPage() {
                 columns={columns}
                 rows={visibleRows}
                 rowKey={(r) => r.key}
-                empty={<p className="px-5 py-8 text-center text-[13px] text-muted">No categories match these filters. Try “Favorable and unfavorable”.</p>}
+                empty={<p className="px-5 py-8 text-center text-[13px] text-muted">No categories match these filters. Try “All variances”.</p>}
                 footer={
                   category === 'all' && direction === 'all' ? (
                     <tr>

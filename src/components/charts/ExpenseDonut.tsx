@@ -26,7 +26,7 @@ export function ExpenseDonut({ expenses }: { expenses: Record<ExpenseCategory, n
                   <div className="num rounded-md border border-line bg-card px-3 py-2 text-[12.5px] shadow-md">
                     <p className="font-medium text-ink">{payload[0].name}</p>
                     <p className="text-muted">
-                      {formatCurrency(payload[0].value as number)} · {formatPercent(share(payload[0].value as number))}
+                      {formatCurrency(payload[0].value as number)}, {formatPercent(share(payload[0].value as number))}
                     </p>
                   </div>
                 ) : null

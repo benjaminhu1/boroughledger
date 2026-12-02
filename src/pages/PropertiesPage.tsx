@@ -96,7 +96,7 @@ export function PropertiesPage() {
                     <div className="min-w-0">
                       <h2 className="truncate text-[16px] font-semibold text-ink">{p.name}</h2>
                       <p className="text-[12.5px] text-muted">
-                        {p.borough} · {p.type} · {p.units} units
+                        {p.type} in {p.borough}, {p.units} units
                       </p>
                     </div>
                     {flags.length > 0 ? (
@@ -135,7 +135,6 @@ export function PropertiesPage() {
           })}
         </ul>
       )}
-      <p className="mt-4 text-[12px] text-muted">All buildings and financial figures in the demo dataset are fictional.</p>
     </>
   )
 }

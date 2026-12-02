@@ -58,7 +58,7 @@ export function PropertyPerformanceTable({ rows, compact = false }: { rows: Row[
       sortValue: (r) => r.summary.surplus,
       render: (r) => (
         <span className={r.summary.surplus < 0 ? 'text-negative' : undefined}>
-          {r.summary.surplus < 0 ? `(${formatCurrency(-r.summary.surplus)})` : formatCurrency(r.summary.surplus)}
+          {formatCurrency(r.summary.surplus)}
         </span>
       ),
     },

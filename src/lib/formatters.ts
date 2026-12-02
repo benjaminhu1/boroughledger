@@ -1,12 +1,23 @@
 import type { ExpenseCategory, IncomeField } from '../types/finance'
 
 const usd0 = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })
+// Accounting style: negative amounts in parentheses, e.g. ($4,917)
+const usdAccounting = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  currencySign: 'accounting',
+  maximumFractionDigits: 0,
+})
 
-/** $12,345. Never shows NaN/Infinity: invalid numbers render as an em dash. */
+/**
+ * $12,345, or ($12,345) when negative (accounting convention used across
+ * statements and tables). Never shows NaN/Infinity: invalid numbers render as
+ * an em dash. Variances use formatSignedCurrency instead.
+ */
 export function formatCurrency(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—'
-  // Avoid "-$0" after rounding
-  return usd0.format(Math.round(value) === 0 ? 0 : value)
+  // Avoid "($0)" after rounding
+  return usdAccounting.format(Math.round(value) === 0 ? 0 : value)
 }
 
 /** Signed currency for variances: +$1,200 / −$1,200 */
