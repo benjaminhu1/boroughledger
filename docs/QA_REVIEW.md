@@ -1,6 +1,6 @@
 # QA and financial review
 
-A review of BoroughLedger done the way a QA engineer and a financial controller would: try to break it, recalculate the numbers independently, and check that every claim on screen holds up. Claude Code ran this review. The fixes and the tests that guard them are in the commit that added this file.
+A review of BoroughLedger from the perspective of a QA engineer and a financial controller. The aim was to break the app, recalculate the numbers independently, and check that every figure and statement on screen holds up. The fixes and their regression tests are in commit `93f9949`.
 
 ## How it was checked
 
