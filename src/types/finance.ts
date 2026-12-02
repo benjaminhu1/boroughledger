@@ -107,6 +107,8 @@ export type FinancialAlert = {
   unit: 'currency' | 'percent'
   actual: number
   target: number
+  /** What `target` is, e.g. "Budget" or "Minimum" */
+  targetLabel: 'Budget' | 'Target' | 'Minimum'
   explanation: string
   /** Route to open when the alert is clicked */
   href: string

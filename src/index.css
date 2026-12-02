@@ -1,0 +1,72 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Brand palette */
+  --color-forest: #294c3d;
+  --color-forest-hover: #213f32;
+  --color-sidebar: #172b29;
+  --color-sidebar-hover: #213b38;
+  --color-sidebar-active: #2a4642;
+  --color-canvas: #f6f7f9;
+  --color-card: #ffffff;
+  --color-ink: #202f2a;
+  --color-muted: #687770;
+  --color-line: #e1e5e2;
+  --color-line-soft: #eef1ef;
+  --color-mist: #f1f4f2;
+
+  /* Status: fill colors for bars/dots, "-ink" variants for small text (WCAG AA) */
+  --color-positive: #38764c;
+  --color-positive-soft: #e8f1ea;
+  --color-warning: #b7792b;
+  --color-warning-ink: #8a5a1c;
+  --color-warning-soft: #faf1e3;
+  --color-negative: #b45345;
+  --color-negative-soft: #f8eae7;
+
+  /* Chart series */
+  --color-sage: #a9c2b4;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    @apply bg-canvas text-ink font-sans text-[14px] leading-normal;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-forest);
+    outline-offset: 2px;
+  }
+  /* Tabular figures so columns of money line up */
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* Recharts: keep focus outline off the SVG wrapper; tooltips are styled in components */
+.recharts-wrapper:focus,
+.recharts-surface:focus {
+  outline: none;
+}
+
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  body {
+    background: white;
+    font-size: 11px;
+  }
+}

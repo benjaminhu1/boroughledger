@@ -32,6 +32,7 @@ export function generateAlerts(records: MonthlyRecord[], periodLabel: string, pe
         unit: 'currency',
         actual: s.operatingExpenses,
         target: s.budgetedExpenses,
+        targetLabel: 'Budget',
         explanation: `Operating expenses were ${formatPercent(expOver)} over budget in ${periodLabel}.`,
         href: `/budget?property=${property.id}`,
       })
@@ -44,6 +45,7 @@ export function generateAlerts(records: MonthlyRecord[], periodLabel: string, pe
         unit: 'currency',
         actual: s.surplus,
         target: s.budgetedSurplus,
+        targetLabel: 'Budget',
         explanation: `Expenses exceeded income by ${formatCurrency(-s.surplus)}; budget called for ${formatCurrency(s.budgetedSurplus)}.`,
         href: `/properties/${property.id}`,
       })
@@ -57,6 +59,7 @@ export function generateAlerts(records: MonthlyRecord[], periodLabel: string, pe
         unit: 'currency',
         actual: s.operatingIncome,
         target: s.budgetedIncome,
+        targetLabel: 'Budget',
         explanation: `Operating income was ${formatPercent(incUnder)} below budget.`,
         href: `/reports?property=${property.id}`,
       })
@@ -69,6 +72,7 @@ export function generateAlerts(records: MonthlyRecord[], periodLabel: string, pe
         unit: 'percent',
         actual: s.collectionRate,
         target: THRESHOLDS.collectionRateMin,
+        targetLabel: 'Target',
         explanation: `${formatPercent(s.collectionRate)} of current charges collected, below the ${THRESHOLDS.collectionRateMin}% target.`,
         href: `/collections?property=${property.id}`,
       })
@@ -82,6 +86,7 @@ export function generateAlerts(records: MonthlyRecord[], periodLabel: string, pe
         unit: 'currency',
         actual: s.expenses.repairs_maintenance,
         target: s.expenseBudgets.repairs_maintenance,
+        targetLabel: 'Budget',
         explanation: `Repairs and maintenance ran ${formatPercent(repOver)} over budget.`,
         href: `/budget?property=${property.id}`,
       })
@@ -96,6 +101,7 @@ export function generateAlerts(records: MonthlyRecord[], periodLabel: string, pe
         unit: 'currency',
         actual: reserve,
         target,
+        targetLabel: 'Minimum',
         explanation: `Reserve fund is ${formatCurrency(target - reserve)} below the board's minimum target.`,
         href: `/properties/${property.id}`,
       })
