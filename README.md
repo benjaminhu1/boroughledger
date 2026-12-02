@@ -8,7 +8,7 @@ It is a personal portfolio project. Every building and figure in the demo is fic
 
 ![Portfolio overview](docs/screenshots/desktop-overview.png)
 
-> Live demo: not deployed yet.
+**Live demo: [boroughledger.vercel.app](https://boroughledger.vercel.app)**. It opens on the fictional demo data; no sign-in is needed.
 
 ## Why I built it
 
@@ -116,7 +116,7 @@ The demo dataset goes through the same CSV parser and validator as an uploaded f
 
 ## Testing
 
-Latest full run, on the released code: **71/71 unit tests passed, 36/36 browser tests passed, 66/66 reconciliation checks passed**, and the production build succeeded with no browser console errors.
+Latest full run, on the released code: **71/71 unit tests passed, 36/36 browser tests passed, 66/66 reconciliation checks passed**, and the production build succeeded with no browser console errors. The browser suite (except the screenshot capture) also passes against the live Vercel site, 33/33, including the production security headers. To repeat that, run `BASE_URL=https://boroughledger.vercel.app npx playwright test tests/e2e/app.spec.ts tests/e2e/qa.spec.ts`.
 
 - **Unit tests (71):** calculations against a hand-checkable fixture ($100k income, $70k expenses, $65k budget, giving a $30k surplus, 30% margin and −$5,000 / −7.69% expense variance), variance signs, zero budgets, the weighted collection rate, latest-month balances, missing data, every alert rule and its boundary, and CSV validation errors. Another test checks that the demo dataset raises the intended flags and that portfolio totals equal the sum of the buildings.
 - **Browser tests (36):** filters change the numbers, sorting, row and flag navigation, every sidebar link, all three CSV exports, valid import (including surviving a refresh), reset, invalid import errors, empty states, the mobile drawer, no horizontal overflow at 390px on any page, and no browser console errors.

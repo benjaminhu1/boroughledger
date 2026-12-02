@@ -45,7 +45,7 @@ A review of BoroughLedger done the way a QA engineer and a financial controller 
 ## Remaining limitations
 
 - **The CSP is not fully strict.** It allows `'unsafe-inline'` styles, because React style attributes and Recharts use inline styles. Scripts are restricted to `'self'`.
-- **The headers are tested locally, not live.** They were verified through `vite preview`. They have not been checked on a live Vercel deployment, because none exists yet.
+- **Header checks are a snapshot.** The headers were verified through `vite preview` and on the live Vercel site (https://boroughledger.vercel.app). The browser suite passed there 33/33, and Vercel also adds HSTS. Nothing re-checks them automatically after a later deploy.
 - **Imported data is stored in plain text.** The file is kept unencrypted in the browser's `localStorage`. Anyone with access to that browser profile can read it. Use "Reset to demo data" on a shared computer.
 - **Property IDs are case-sensitive.** `LNX` and `lnx` count as two buildings.
 - **Unknown `?property=` IDs are ignored.** An unknown ID in the URL is dropped silently instead of showing a message.
