@@ -27,6 +27,26 @@ I wanted to see whether a small, careful web app could answer those questions st
 - **Data management:** drag-and-drop CSV import with row-level validation, a preview, a sample dataset, a blank template and a reset button. Files are processed in the browser and never uploaded.
 - **Management summary:** a short written report built from the active data by fixed rules, which you can copy or download. No language model is involved.
 
+## Screenshots
+
+These are captured from the running app by the Playwright suite (`tests/e2e/screenshots.spec.ts`), so they match the current code.
+
+| Property detail | Financial report |
+| --- | --- |
+| ![Property detail page for a fictional condominium](docs/screenshots/desktop-property-detail.png) | ![Operating statement with budget and prior-month columns](docs/screenshots/desktop-reports.png) |
+
+| Budget vs. actual | Collections |
+| --- | --- |
+| ![Budget variance by category and by property](docs/screenshots/desktop-budget.png) | ![Collections with receivables aging](docs/screenshots/desktop-collections.png) |
+
+<p>
+  <img src="docs/screenshots/mobile-overview.png" alt="Overview on a phone-sized screen" width="260">
+  &nbsp;
+  <img src="docs/screenshots/mobile-reports.png" alt="Financial report on a phone-sized screen" width="260">
+</p>
+
+Tablet and phone versions of every page are in [docs/screenshots](docs/screenshots).
+
 ## Tech stack
 
 React 18 · TypeScript · Vite · Tailwind CSS 4 · Recharts · Papa Parse · Lucide icons · Geist font · Vitest · Playwright. There is no backend: everything runs client-side, and `localStorage` keeps an imported file and your filters between visits.
@@ -34,6 +54,8 @@ React 18 · TypeScript · Vite · Tailwind CSS 4 · Recharts · Papa Parse · Lu
 ## Run it locally
 
 ```bash
+git clone https://github.com/benjaminhu1/boroughledger.git
+cd boroughledger
 npm install
 npm run dev        # http://localhost:5173
 npm run build      # type-check + production build
@@ -93,6 +115,8 @@ tests/                Vitest unit tests; tests/e2e Playwright tests
 The demo dataset goes through the same CSV parser and validator as an uploaded file, so the import path is exercised on every page load. To add a backend later, `DataContext` is the single place that would fetch records instead of parsing a bundled file.
 
 ## Testing
+
+Latest full run, on the released code: **71/71 unit tests passed, 36/36 browser tests passed, 66/66 reconciliation checks passed**, and the production build succeeded with no browser console errors.
 
 - **Unit tests (71):** calculations against a hand-checkable fixture ($100k income, $70k expenses, $65k budget, giving a $30k surplus, 30% margin and −$5,000 / −7.69% expense variance), variance signs, zero budgets, the weighted collection rate, latest-month balances, missing data, every alert rule and its boundary, and CSV validation errors. Another test checks that the demo dataset raises the intended flags and that portfolio totals equal the sum of the buildings.
 - **Browser tests (36):** filters change the numbers, sorting, row and flag navigation, every sidebar link, all three CSV exports, valid import (including surviving a refresh), reset, invalid import errors, empty states, the mobile drawer, no horizontal overflow at 390px on any page, and no browser console errors.
