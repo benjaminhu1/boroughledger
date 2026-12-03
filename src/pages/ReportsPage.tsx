@@ -1,12 +1,13 @@
 import { useMemo, type ReactNode } from 'react'
-import { Download, Printer } from 'lucide-react'
 import { useScope } from '../state/DataContext'
 import { filterRecords, previousMonth, summarize } from '../lib/finance'
-import { EXPENSE_LABELS, INCOME_LABELS, formatCurrency, formatMonth, formatPercent, formatSignedCurrency, formatSignedPercent } from '../lib/formatters'
+import { EXPENSE_LABELS, INCOME_LABELS, formatCurrency, formatMonth, formatPercent } from '../lib/formatters'
 import { EXPENSE_CATEGORIES, INCOME_FIELDS, type IncomeField } from '../types/finance'
 import { downloadText } from '../lib/csv'
 import { fileSlug, statementCsv } from '../lib/exports'
-import { Button, Card, EmptyState, PageHeader, cx } from '../components/ui/primitives'
+import { Button, Card, EmptyState, cx } from '../components/ui/primitives'
+import { PageHeader } from '../components/layout/PageHeader'
+import { Download, Printer } from '../components/ui/icons'
 import { CoverageNotice } from '../components/dashboard/CoverageNotice'
 
 type LineProps = {
@@ -21,23 +22,25 @@ type LineProps = {
   indent?: boolean
   /** Hide the % column (used for the surplus, where a tiny budget makes the ratio meaningless) */
   noPct?: boolean
+  /** Close the statement: double rule under the operating result */
+  result?: boolean
   format?: (v: number | null) => string
 }
 
-function Line({ label, actual, budget, variance, prior, showPrior, strong, indent, noPct, format = formatCurrency }: LineProps) {
+function Line({ label, actual, budget, variance, prior, showPrior, strong, indent, noPct, result, format = formatCurrency }: LineProps) {
   const pct = !noPct && variance !== undefined && variance !== null && budget ? (variance / Math.abs(budget)) * 100 : null
   return (
-    <tr className={cx('border-b border-line-soft', strong && 'bg-mist/60 font-semibold')}>
-      <th scope="row" className={cx('py-2 pr-3 text-left font-normal', indent ? 'pl-9' : 'pl-5', strong && 'font-semibold')}>
+    <tr className={cx(strong ? 'border-t border-line-strong font-medium text-ink' : 'text-ink-2', result && 'border-b-[3px] border-double border-b-line-strong')}>
+      <th scope="row" className={cx('h-9 pr-3 text-left font-normal', indent ? 'pl-9 sm:pl-10' : 'pl-5 sm:pl-6', strong && 'font-medium')}>
         {label}
       </th>
-      <td className="px-3 py-2 text-right">{format(actual)}</td>
-      <td className="px-3 py-2 text-right text-muted">{budget === undefined || budget === null ? '—' : format(budget)}</td>
-      <td className={cx('px-3 py-2 text-right', variance !== undefined && variance !== null && (variance < 0 ? 'text-negative' : 'text-positive'))}>
-        {variance === undefined || variance === null ? '—' : formatSignedCurrency(variance)}
+      <td className="px-3 text-right text-ink">{format(actual)}</td>
+      <td className="px-3 text-right text-muted">{budget === undefined || budget === null ? '—' : format(budget)}</td>
+      <td className={cx('px-3 text-right', variance !== undefined && variance !== null && Math.round(variance) !== 0 && (variance < 0 ? 'text-down' : 'text-money'))}>
+        {variance === undefined || variance === null ? '—' : formatCurrency(variance)}
       </td>
-      <td className="px-3 py-2 text-right text-muted">{noPct || variance === undefined || variance === null ? '—' : formatSignedPercent(pct)}</td>
-      {showPrior && <td className="py-2 pr-5 pl-3 text-right text-muted">{prior === undefined ? '—' : format(prior)}</td>}
+      <td className="px-3 text-right text-muted">{noPct || variance === undefined || variance === null ? '—' : formatPercent(pct)}</td>
+      {showPrior && <td className="pr-5 pl-3 text-right text-muted sm:pr-6">{prior === undefined ? '—' : format(prior)}</td>}
     </tr>
   )
 }
@@ -45,7 +48,7 @@ function Line({ label, actual, budget, variance, prior, showPrior, strong, inden
 function SectionRow({ title, cols }: { title: string; cols: number }) {
   return (
     <tr>
-      <th scope="colgroup" colSpan={cols} className="pt-4 pb-1.5 pl-5 text-left text-[12.5px] font-semibold text-forest">
+      <th scope="colgroup" colSpan={cols} className="pt-5 pb-1.5 pl-5 text-left text-[13px] font-medium text-ink sm:pl-6">
         {title}
       </th>
     </tr>
@@ -82,14 +85,14 @@ export function ReportsPage() {
     <>
       <PageHeader
         title="Financial reports"
-        subtitle="Income and expense statement with budget and prior-period comparison."
+        meta={`${property ? property.name : 'All properties'}, ${periodLabel}`}
         actions={
           <>
             <Button onClick={() => window.print()} disabled={!periodRecords.length}>
-              <Printer aria-hidden className="size-4" /> Print
+              <Printer /> Print
             </Button>
-            <Button variant="primary" onClick={exportCsv} disabled={!periodRecords.length}>
-              <Download aria-hidden className="size-4" /> Export CSV
+            <Button onClick={exportCsv} disabled={!periodRecords.length}>
+              <Download /> Export CSV
             </Button>
           </>
         }
@@ -103,40 +106,39 @@ export function ReportsPage() {
         <div className="flex flex-col gap-4">
           <CoverageNotice gaps={scope.gaps} />
           <Card className="overflow-hidden print:border-0 print:shadow-none">
-            <div className="flex flex-wrap items-end justify-between gap-2 border-b border-line px-5 py-4">
+            <div className="flex flex-wrap items-end justify-between gap-2 border-b border-line px-5 pt-6 pb-5 sm:px-6">
               <div>
-                <h2 className="text-[18px] font-semibold text-ink">Statement of operating income and expenses</h2>
-                <p className="text-[13px] text-muted">
-                  {property ? `${property.name} (${property.type}, ${property.units} units)` : `All properties (${new Set(periodRecords.map((r) => r.property_id)).size})`} ·{' '}
-                  {periodLabel}
+                <h2 className="text-[18px] font-semibold tracking-[-0.02em] text-ink">Statement of operating income and expenses</h2>
+                <p className="mt-0.5 text-[13px] text-muted">
+                  {property ? `${property.name} (${property.type}, ${property.units} units)` : `All properties (${new Set(periodRecords.map((r) => r.property_id)).size})`}, {periodLabel}
                 </p>
               </div>
-              <p className="text-[11.5px] text-muted">Unaudited management report. Variance: positive = better than budget.</p>
+              <p className="text-[12px] text-muted">Unaudited. Positive variance is favorable; unfavorable in parentheses.</p>
             </div>
             <div className="relative overflow-x-auto">
-              <table className="num w-full min-w-[640px] border-collapse text-[13px]">
+              <table className="num w-full min-w-[640px] border-collapse text-[13.5px]">
                 <caption className="sr-only">
                   Operating statement for {scopeLabel}, {periodLabel}
                 </caption>
                 <thead>
-                  <tr className="border-b border-line text-[12px] text-muted">
-                    <th scope="col" className="py-2 pl-5 text-left font-medium">
+                  <tr className="border-b border-line text-[12.5px] text-muted">
+                    <th scope="col" className="h-10 pl-5 text-left font-normal sm:pl-6">
                       Line item
                     </th>
-                    <th scope="col" className="px-3 py-2 text-right font-medium">
+                    <th scope="col" className="px-3 text-right font-normal">
                       Actual
                     </th>
-                    <th scope="col" className="px-3 py-2 text-right font-medium">
+                    <th scope="col" className="px-3 text-right font-normal">
                       Budget
                     </th>
-                    <th scope="col" className="px-3 py-2 text-right font-medium">
+                    <th scope="col" className="px-3 text-right font-normal">
                       Variance
                     </th>
-                    <th scope="col" className="px-3 py-2 text-right font-medium">
+                    <th scope="col" className="px-3 text-right font-normal">
                       Var. %
                     </th>
                     {showPrior && (
-                      <th scope="col" className="py-2 pr-5 pl-3 text-right font-medium">
+                      <th scope="col" className="pr-5 pl-3 text-right font-normal sm:pr-6">
                         {formatMonth(priorMonth, 'short')} {priorMonth.slice(0, 4)}
                       </th>
                     )}
@@ -188,6 +190,7 @@ export function ReportsPage() {
                     showPrior={showPrior}
                     noPct
                     strong
+                    result
                   />
                   <Line
                     label="Operating surplus margin"
@@ -207,7 +210,7 @@ export function ReportsPage() {
                 </tbody>
               </table>
             </div>
-            <div className="space-y-1 border-t border-line px-5 py-3 text-[11.5px] text-muted">
+            <div className="mt-4 space-y-1 border-t border-line px-5 py-4 text-[12px] text-muted sm:px-6">
               <p>
                 Income is recognized when charges are billed. Budgets are tracked for total operating income and for each expense category, so
                 individual income lines show no budget.

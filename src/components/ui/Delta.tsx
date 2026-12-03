@@ -1,23 +1,23 @@
-import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react'
-import { cx, toneText, type Tone } from './primitives'
+import { Pill, type Tone } from './primitives'
 
 /**
- * A comparison line under a KPI. `favorable` decides the color; the arrow
- * shows direction and the text says what it means, so color is never the
- * only signal.
+ * A comparison pill beside a number. `favorable` decides the colour; the arrow
+ * shows direction and the text says what it means, so colour is never the
+ * only signal. Neutral comparisons (no budget, flat) stay grey.
  */
-export function Delta({ direction, favorable, text }: {
+export function Delta({ direction, favorable, text, title }: {
   direction: 'up' | 'down' | 'flat'
   favorable: boolean | null
   text: string
+  title?: string
 }) {
   const tone: Tone = favorable === null || direction === 'flat' ? 'neutral' : favorable ? 'positive' : 'negative'
-  const Icon = direction === 'up' ? ArrowUpRight : direction === 'down' ? ArrowDownRight : Minus
+  const arrow = direction === 'up' ? '↑' : direction === 'down' ? '↓' : '±'
   return (
-    <span className={cx('num inline-flex items-center gap-1 text-[12.5px] font-medium', toneText[tone])}>
-      <Icon aria-hidden className="size-3.5 shrink-0" strokeWidth={2.25} />
+    <Pill tone={tone} title={title}>
+      <span aria-hidden>{arrow}</span>
       {text}
-    </span>
+    </Pill>
   )
 }
 

@@ -1,12 +1,13 @@
 import { useRef, useState, type DragEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { AlertTriangle, CheckCircle2, FileDown, FileUp, RotateCcw, Upload, XCircle } from 'lucide-react'
 import demoCsv from '../data/demo-data.csv?raw'
 import { useData } from '../state/DataContext'
 import { BLANK_TEMPLATE, downloadText, parseFinancialCsv } from '../lib/csv'
 import { listMonths, listProperties } from '../lib/finance'
 import { formatMonth } from '../lib/formatters'
-import { Button, Card, CardHeader, PageHeader, StatusTag, cx } from '../components/ui/primitives'
+import { Button, Card, CardHeader, StatusTag, cx } from '../components/ui/primitives'
+import { PageHeader } from '../components/layout/PageHeader'
+import { Alert, Check, Download, Reset, Upload } from '../components/ui/icons'
 
 type Parsed = ReturnType<typeof parseFinancialCsv> & { fileName: string; text: string }
 
@@ -75,7 +76,7 @@ export function DataPage() {
 
   return (
     <>
-      <PageHeader title="Data management" subtitle="Import a CSV of monthly building financials, or go back to the demo dataset. Files are processed in your browser and never uploaded." />
+      <PageHeader title="Data management" meta="Files are read in your browser and never uploaded." scoped={false} />
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         <Card aria-labelledby="active-title">
@@ -102,21 +103,21 @@ export function DataPage() {
               </dd>
             </div>
           </dl>
-          <div className="flex flex-wrap gap-2 border-t border-line-soft px-5 py-4">
+          <div className="flex flex-wrap gap-2 border-t border-line px-5 py-4">
             <Button onClick={() => downloadText('boroughledger-sample-data.csv', demoCsv)}>
-              <FileDown aria-hidden className="size-4" /> Download sample dataset
+              <Download /> Download sample dataset
             </Button>
             <Button onClick={() => downloadText('boroughledger-template.csv', BLANK_TEMPLATE)}>
-              <FileDown aria-hidden className="size-4" /> Download blank template
+              <Download /> Download blank template
             </Button>
             <Button onClick={reset} disabled={source.kind === 'demo'}>
-              <RotateCcw aria-hidden className="size-4" /> Reset to demo data
+              <Reset /> Reset to demo data
             </Button>
           </div>
         </Card>
 
         <Card aria-labelledby="import-title" className="xl:col-span-2">
-          <CardHeader id="import-title" title="Import CSV" description="One row per property per month. Use the blank template for the expected column headers." />
+          <CardHeader id="import-title" title="Import CSV" meta="One row per building per month" />
           <div className="px-5 pb-5">
             <div
               onDragOver={(e) => {
@@ -126,15 +127,15 @@ export function DataPage() {
               onDragLeave={() => setDragging(false)}
               onDrop={onDrop}
               className={cx(
-                'flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed px-6 py-9 text-center transition-colors',
-                dragging ? 'border-forest bg-positive-soft' : 'border-line bg-mist/40',
+                'flex flex-col items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-dashed px-6 py-10 text-center transition-colors',
+                dragging ? 'border-accent bg-accent/[.05]' : 'border-line-strong bg-soft/50',
               )}
             >
-              <Upload aria-hidden className="size-6 text-forest" />
+              <Upload size={22} className="text-muted" />
               <p className="text-[14px] font-medium text-ink">Drag a CSV file here</p>
               <p className="text-[12.5px] text-muted">or</p>
               <Button variant="primary" onClick={() => inputRef.current?.click()}>
-                <FileUp aria-hidden className="size-4" /> Choose file
+                <Upload /> Choose file
               </Button>
               <input
                 ref={inputRef}
@@ -152,8 +153,8 @@ export function DataPage() {
 
             <div aria-live="polite" className="mt-4 flex flex-col gap-3">
               {message && (
-                <p className="flex items-center gap-2 rounded-md bg-positive-soft px-3.5 py-2.5 text-[13px] text-positive">
-                  <CheckCircle2 aria-hidden className="size-4 shrink-0" /> {message}
+                <p className="flex items-center gap-2 rounded-lg bg-money/10 px-3.5 py-2.5 text-[13px] text-money">
+                  <Check className="shrink-0" /> {message}
                   {message.startsWith('Loaded') && (
                     <button className="ml-auto font-medium underline" onClick={() => navigate('/')}>
                       Open overview
@@ -162,8 +163,8 @@ export function DataPage() {
                 </p>
               )}
               {fileError && (
-                <p className="flex items-start gap-2 rounded-md bg-negative-soft px-3.5 py-2.5 text-[13px] text-negative">
-                  <XCircle aria-hidden className="mt-0.5 size-4 shrink-0" /> {fileError}
+                <p className="flex items-start gap-2 rounded-lg bg-down/10 px-3.5 py-2.5 text-[13px] text-down">
+                  <Alert className="mt-0.5 shrink-0" /> {fileError}
                 </p>
               )}
             </div>
@@ -191,30 +192,30 @@ export function DataPage() {
             <dl className="num grid grid-cols-2 gap-3 px-5 pb-4 text-[13px] sm:grid-cols-4">
               <div>
                 <dt className="text-muted">Rows read</dt>
-                <dd className="text-[18px] font-semibold text-ink">{parsed.rawRows.length}</dd>
+                <dd className="text-[20px] font-medium text-ink">{parsed.rawRows.length}</dd>
               </div>
               <div>
                 <dt className="text-muted">Valid records</dt>
-                <dd className="text-[18px] font-semibold text-ink">{parsed.records.length}</dd>
+                <dd className="text-[20px] font-medium text-ink">{parsed.records.length}</dd>
               </div>
               <div>
                 <dt className="text-muted">Errors</dt>
-                <dd className={cx('text-[18px] font-semibold', parsed.errors.length ? 'text-negative' : 'text-ink')}>{parsed.errors.length}</dd>
+                <dd className={cx('text-[20px] font-medium', parsed.errors.length ? 'text-down' : 'text-ink')}>{parsed.errors.length}</dd>
               </div>
               <div>
                 <dt className="text-muted">Warnings</dt>
-                <dd className={cx('text-[18px] font-semibold', parsed.warnings.length ? 'text-warning-ink' : 'text-ink')}>{parsed.warnings.length}</dd>
+                <dd className={cx('text-[20px] font-medium', parsed.warnings.length ? 'text-warn-ink' : 'text-ink')}>{parsed.warnings.length}</dd>
               </div>
             </dl>
             {parsed.missingOptionalColumns.length > 0 && (
-              <p className="mx-5 mb-4 rounded-md bg-mist px-3.5 py-2.5 text-[12.5px] text-muted">
+              <p className="mx-5 mb-4 rounded-lg bg-soft px-3.5 py-2.5 text-[12.5px] text-muted">
                 Optional columns not in this file: {parsed.missingOptionalColumns.join(', ')}. Related metrics will show as unavailable, not as zero.
               </p>
             )}
             {shownErrors.length > 0 && (
-              <div className="border-t border-line-soft px-5 py-4">
-                <h3 className="mb-2 flex items-center gap-1.5 text-[13px] font-semibold text-negative">
-                  <XCircle aria-hidden className="size-4" /> Errors (the file is not loaded until these are fixed)
+              <div className="border-t border-line px-5 py-4">
+                <h3 className="mb-2 flex items-center gap-1.5 text-[13px] font-medium text-down">
+                  <Alert /> Errors (the file is not loaded until these are fixed)
                 </h3>
                 <ul className="num max-h-72 space-y-1 overflow-y-auto text-[12.5px]">
                   {shownErrors.map((e, i) => (
@@ -230,9 +231,9 @@ export function DataPage() {
               </div>
             )}
             {parsed.warnings.length > 0 && (
-              <div className="border-t border-line-soft px-5 py-4">
-                <h3 className="mb-2 flex items-center gap-1.5 text-[13px] font-semibold text-warning-ink">
-                  <AlertTriangle aria-hidden className="size-4" /> Warnings (the file can still be loaded)
+              <div className="border-t border-line px-5 py-4">
+                <h3 className="mb-2 flex items-center gap-1.5 text-[13px] font-medium text-warn-ink">
+                  <Alert /> Warnings (the file can still be loaded)
                 </h3>
                 <ul className="num max-h-48 space-y-1 overflow-y-auto text-[12.5px]">
                   {parsed.warnings.slice(0, 20).map((w, i) => (
@@ -248,11 +249,11 @@ export function DataPage() {
 
           {parsed.rawRows.length > 0 && (
             <Card aria-labelledby="preview-title" className="overflow-hidden">
-              <CardHeader id="preview-title" title="Data preview" description={`First ${Math.min(10, parsed.rawRows.length)} of ${parsed.rawRows.length} rows, selected columns`} />
+              <CardHeader id="preview-title" title="Data preview" meta={`First ${Math.min(10, parsed.rawRows.length)} of ${parsed.rawRows.length} rows`} />
               <div className="relative overflow-x-auto">
                 <table className="num w-full text-[12.5px]">
                   <thead>
-                    <tr className="border-y border-line bg-mist/70 text-muted">
+                    <tr className="border-y border-line text-muted">
                       <th scope="col" className="px-3 py-2 pl-5 text-left font-medium">
                         Row
                       </th>
@@ -267,7 +268,7 @@ export function DataPage() {
                     {parsed.rawRows.slice(0, 10).map((r, i) => {
                       const hasError = parsed.errors.some((e) => e.row === i + 2)
                       return (
-                        <tr key={i} className={cx('border-b border-line-soft', hasError && 'bg-negative-soft/50')}>
+                        <tr key={i} className={cx('border-b border-line', hasError && 'bg-down/[.06]')}>
                           <td className="px-3 py-1.5 pl-5 text-muted">
                             {i + 2}
                             {hasError && <span className="sr-only"> (has errors)</span>}

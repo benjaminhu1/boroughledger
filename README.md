@@ -70,7 +70,7 @@ Tablet and phone versions of every page are in [docs/screenshots](docs/screensho
 | Collection rate | Current-period payments ÷ charges billed. Across buildings, the dollars are summed before dividing, so the rate is weighted by size. |
 | Balances | Receivables, cash and reserves are month-end snapshots. Multi-month views use each building's latest month and never add balances across months. |
 
-Missing optional figures are shown as unavailable, never as zero. If a building has no data for part of the selected period, the page and any exported file say so.
+Negative amounts, percentages and variances are shown in accounting parentheses, for example ($4,434). Missing optional figures are shown as unavailable, never as zero. If a building has no data for part of the selected period, the page and any exported file say so.
 
 I used operating surplus rather than investor metrics such as NOI or cap rate. Co-ops and condos are budgeted to break even for their owners, not to produce a return.
 
@@ -104,7 +104,7 @@ The app opens on the demo dataset. To use your own data, go to **Data management
 
 | Command | What it checks | Latest result |
 | --- | --- | --- |
-| `npm test` | Unit tests: calculations against a hand-checkable fixture, variance signs, zero budgets, weighted collection rates, balances, alert thresholds, CSV validation | 71 / 71 passed |
+| `npm test` | Unit tests: calculations against a hand-checkable fixture, variance signs, zero budgets, weighted collection rates, balances, alert thresholds, CSV validation | 74 / 74 passed |
 | `npm run test:e2e` | Browser tests in Chromium: navigation, filters, imports, exports matching the screen, malformed files, refresh, mobile layout, security headers, console errors | 36 / 36 passed |
 | `npm run reconcile` | Recomputes key figures from the raw CSV without the app's code and compares them with the app and its exports | 66 / 66 checks passed |
 | `npm run build` | Type check and production build | Passed |
@@ -138,4 +138,4 @@ BoroughLedger was developed using Claude Code for AI-assisted implementation, te
 
 ## Credits
 
-[Recharts](https://recharts.org) (MIT), [Lucide](https://lucide.dev) icons (ISC), the [Geist](https://vercel.com/font) font (SIL OFL) and [Papa Parse](https://www.papaparse.com) (MIT).
+[Recharts](https://recharts.org) (MIT), the [Public Sans](https://public-sans.digital.gov) font (SIL OFL) and [Papa Parse](https://www.papaparse.com) (MIT). The layout and component patterns (target tiles, stat strip, ranked lists, movement bars) follow the guidelines and examples in [dashboard-design-skill](https://github.com/abdiraimov-otabek/dashboard-design-skill) (MIT). The icons are drawn for this project.

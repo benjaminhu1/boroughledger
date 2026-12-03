@@ -5,15 +5,23 @@ import { monthlySeries, summarize, summarizeByProperty, trailingMonths } from '.
 import { generateAlerts } from '../lib/alerts'
 import { buildManagementSummary } from '../lib/summary'
 import { formatMonth } from '../lib/formatters'
-import { Card, CardHeader, EmptyState, PageHeader } from '../components/ui/primitives'
+import { Card, CardHeader, EmptyState, linkClass } from '../components/ui/primitives'
+import { PageHeader } from '../components/layout/PageHeader'
 import { SummaryPanel } from '../components/dashboard/Kpis'
 import { IncomeExpenseChart } from '../components/charts/IncomeExpenseChart'
-import { ExpenseDonut } from '../components/charts/ExpenseDonut'
+import { ExpenseBreakdown } from '../components/charts/ExpenseBreakdown'
+import { Legend, SERIES } from '../components/charts/chartKit'
 import { PropertyPerformanceTable } from '../components/dashboard/PropertyPerformanceTable'
 import { AlertsPanel } from '../components/dashboard/AlertsPanel'
 import { ManagementSummary } from '../components/dashboard/ManagementSummary'
 import { CoverageNotice } from '../components/dashboard/CoverageNotice'
 
+/*
+ * Layout: "Classic strip" from the dashboard-design reference, arranged for
+ * monitoring. Target tiles and balances first; then the trend beside the
+ * flags, so the problems are above the fold at 1440 x 900; then the building
+ * table beside the expense ranking; the written summary last.
+ */
 export function OverviewPage() {
   const scope = useScope()
   const { setPropertyId } = useData()
@@ -30,21 +38,14 @@ export function OverviewPage() {
 
   return (
     <>
-      <PageHeader
-        title="Portfolio overview"
-        subtitle={
-          scope.property
-            ? `${scope.property.name}, ${periodLabel}. Showing one building; choose All properties to compare the portfolio.`
-            : `Monitor financial performance across your residential properties. ${periodLabel}.`
-        }
-      />
+      <PageHeader title="Portfolio overview" meta={`${scope.property ? scope.property.name : 'All properties'}, ${periodLabel}`} />
 
       {periodRecords.length === 0 ? (
         <Card>
           <EmptyState
             title="No records for this selection"
             action={
-              <button className="text-[13px] font-medium text-forest hover:underline" onClick={() => setPropertyId('all')}>
+              <button className={`text-[13px] ${linkClass}`} onClick={() => setPropertyId('all')}>
                 Show all properties
               </button>
             }
@@ -61,51 +62,55 @@ export function OverviewPage() {
             capexNote={scope.period.mode === 'ytd' ? 'Year to date, from reserves' : `${formatMonth(periodEnd, 'short')}, from reserves`}
           />
 
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-            <Card aria-labelledby="ie-title" className="xl:col-span-2">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+            <Card aria-labelledby="ie-title" className="flex flex-col xl:col-span-7">
               <CardHeader
                 id="ie-title"
                 title="Income and expenses"
-                description={`Six months ending ${formatMonth(periodEnd)}, ${scope.property ? scope.property.name : 'all properties'}`}
+                meta={
+                  <Legend
+                    items={[
+                      { label: 'Income', color: SERIES.income },
+                      { label: 'Expenses', color: SERIES.expenses },
+                    ]}
+                  />
+                }
               />
-              <div className="px-4 pb-4">
-                <IncomeExpenseChart data={trend} height={330} />
+              <div className="flex-1 px-3 pb-4 sm:px-4">
+                <IncomeExpenseChart data={trend} height={280} fill />
               </div>
             </Card>
-            <Card aria-labelledby="eb-title">
-              <CardHeader id="eb-title" title="Expense breakdown" description={periodLabel} />
-              <div className="px-5 pb-5">
-                <ExpenseDonut expenses={summary.expenses} />
+            <div className="xl:col-span-5">
+              <AlertsPanel alerts={alerts} />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-12">
+            <Card aria-labelledby="pp-title" className="overflow-hidden xl:col-span-7">
+              <CardHeader
+                id="pp-title"
+                title="Property performance"
+                action={
+                  <Link to="/properties" className={`text-[13px] ${linkClass}`}>
+                    All properties
+                  </Link>
+                }
+              />
+              <PropertyPerformanceTable rows={byProperty} compact />
+            </Card>
+            <Card aria-labelledby="eb-title" className="xl:col-span-5">
+              <CardHeader id="eb-title" title="Where the money went" meta="Operating expenses" />
+              <div className="px-5 pb-5 sm:px-6">
+                <ExpenseBreakdown expenses={summary.expenses} budgets={summary.expenseBudgets} />
               </div>
             </Card>
           </div>
 
-          {/* On small screens the flags come before the table and summary */}
-          <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-3">
-            <div className="xl:col-start-3 xl:row-start-1">
-              <AlertsPanel alerts={alerts} />
-            </div>
-            <div className="flex min-w-0 flex-col gap-4 xl:col-span-2 xl:col-start-1 xl:row-start-1">
-              <Card aria-labelledby="pp-title" className="overflow-hidden">
-                <CardHeader
-                  id="pp-title"
-                  title="Property performance"
-                  description="Sorted by surplus vs budget, worst first. Select a building for details."
-                  action={
-                    <Link to="/properties" className="text-[12.5px] font-medium text-forest hover:underline">
-                      All properties
-                    </Link>
-                  }
-                />
-                <PropertyPerformanceTable rows={byProperty} compact />
-              </Card>
-              <ManagementSummary
-                lines={summaryLines}
-                title={`BoroughLedger management summary: ${scopeLabel}, ${periodLabel}`}
-                fileLabel={`${scope.property?.name ?? 'portfolio'} ${periodLabel}`}
-              />
-            </div>
-          </div>
+          <ManagementSummary
+            lines={summaryLines}
+            title={`BoroughLedger management summary: ${scopeLabel}, ${periodLabel}`}
+            fileLabel={`${scope.property?.name ?? 'portfolio'} ${periodLabel}`}
+          />
         </div>
       )}
     </>

@@ -5,7 +5,7 @@
  */
 import { EXPENSE_CATEGORIES, type FinancialAlert, type MonthlyRecord } from '../types/finance'
 import { summarize, summarizeByProperty } from './finance'
-import { EXPENSE_LABELS, formatCurrency, formatPercent, formatSignedCurrency } from './formatters'
+import { EXPENSE_LABELS, formatCurrency, formatPercent } from './formatters'
 import { THRESHOLDS } from './alerts'
 
 export function buildManagementSummary(
@@ -58,7 +58,7 @@ export function buildManagementSummary(
             ? `, driven mainly by ${EXPENSE_LABELS[topCategory.c].toLowerCase()} (${formatCurrency(topCategory.over)} over budget)`
             : ''
       lines.push(
-        `${worst.property.name} had the largest adverse surplus variance, ${formatSignedCurrency(ws.surplusVariance)} against budget${driver}.`,
+        `${worst.property.name} had the largest adverse surplus variance, ${formatCurrency(ws.surplusVariance)} against budget${driver}.`,
       )
     }
 

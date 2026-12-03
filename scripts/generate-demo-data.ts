@@ -44,15 +44,17 @@ type Spec = {
   reserveContribution: number
   operatingStart: number
   agingStart: [number, number, number, number]
+  insuranceRenewal: number // July renewal premium vs budget (1.12 = 12% above)
+  taxAbatement: number // share of the property tax budget credited back (co-op abatement)
 }
 
 const PROPERTIES: Spec[] = [
-  { id: 'LNX', name: 'Lenox Court', borough: 'Manhattan', type: 'Cooperative', units: 48, chargePerUnit: 1480, parking: 0, otherIncome: 900, taxPerUnit: 540, collectionRate: 0.972, reserveStart: 610_000, reserveTarget: 400_000, reserveContribution: 4_000, operatingStart: 142_000, agingStart: [2100, 1300, 700, 1800] },
-  { id: 'RVH', name: 'Riverside House', borough: 'Manhattan', type: 'Condominium', units: 72, chargePerUnit: 960, parking: 4200, otherIncome: 1300, taxPerUnit: 0, collectionRate: 0.968, reserveStart: 880_000, reserveTarget: 600_000, reserveContribution: 5_500, operatingStart: 198_000, agingStart: [2400, 1500, 900, 2600] },
-  { id: 'HMT', name: 'Hamilton Terrace', borough: 'Manhattan', type: 'Cooperative', units: 36, chargePerUnit: 1450, parking: 0, otherIncome: 600, taxPerUnit: 520, collectionRate: 0.945, reserveStart: 365_000, reserveTarget: 300_000, reserveContribution: 1_500, operatingStart: 61_000, agingStart: [2900, 2200, 1600, 6400] },
-  { id: 'PKV', name: 'Parkview Commons', borough: 'Brooklyn', type: 'Condominium', units: 96, chargePerUnit: 890, parking: 6800, otherIncome: 1800, taxPerUnit: 0, collectionRate: 0.983, reserveStart: 1_240_000, reserveTarget: 800_000, reserveContribution: 7_000, operatingStart: 265_000, agingStart: [1500, 700, 300, 900] },
-  { id: 'AST', name: 'Astoria Gardens', borough: 'Queens', type: 'Cooperative', units: 54, chargePerUnit: 1180, parking: 3600, otherIncome: 1500, taxPerUnit: 410, collectionRate: 0.964, reserveStart: 520_000, reserveTarget: 350_000, reserveContribution: 3_500, operatingStart: 118_000, agingStart: [2300, 1200, 600, 1500] },
-  { id: 'HHR', name: 'Hudson Heights Residence', borough: 'Manhattan', type: 'Condominium', units: 64, chargePerUnit: 930, parking: 2400, otherIncome: 1000, taxPerUnit: 0, collectionRate: 0.957, reserveStart: 700_000, reserveTarget: 450_000, reserveContribution: 4_500, operatingStart: 151_000, agingStart: [2600, 1400, 800, 2200] },
+  { id: 'LNX', name: 'Lenox Court', borough: 'Manhattan', type: 'Cooperative', units: 48, chargePerUnit: 1480, parking: 0, otherIncome: 900, taxPerUnit: 540, collectionRate: 0.972, reserveStart: 610_000, reserveTarget: 400_000, reserveContribution: 4_000, operatingStart: 142_000, agingStart: [2100, 1300, 700, 1800], insuranceRenewal: 0.97, taxAbatement: 0.04 },
+  { id: 'RVH', name: 'Riverside House', borough: 'Manhattan', type: 'Condominium', units: 72, chargePerUnit: 960, parking: 4200, otherIncome: 1300, taxPerUnit: 0, collectionRate: 0.968, reserveStart: 880_000, reserveTarget: 600_000, reserveContribution: 5_500, operatingStart: 198_000, agingStart: [2400, 1500, 900, 2600], insuranceRenewal: 1.12, taxAbatement: 0 },
+  { id: 'HMT', name: 'Hamilton Terrace', borough: 'Manhattan', type: 'Cooperative', units: 36, chargePerUnit: 1450, parking: 0, otherIncome: 600, taxPerUnit: 520, collectionRate: 0.945, reserveStart: 365_000, reserveTarget: 300_000, reserveContribution: 1_500, operatingStart: 61_000, agingStart: [2900, 2200, 1600, 6400], insuranceRenewal: 1.12, taxAbatement: 0 },
+  { id: 'PKV', name: 'Parkview Commons', borough: 'Brooklyn', type: 'Condominium', units: 96, chargePerUnit: 890, parking: 6800, otherIncome: 1800, taxPerUnit: 0, collectionRate: 0.983, reserveStart: 1_240_000, reserveTarget: 800_000, reserveContribution: 7_000, operatingStart: 265_000, agingStart: [1500, 700, 300, 900], insuranceRenewal: 0.96, taxAbatement: 0 },
+  { id: 'AST', name: 'Astoria Gardens', borough: 'Queens', type: 'Cooperative', units: 54, chargePerUnit: 1180, parking: 3600, otherIncome: 1500, taxPerUnit: 410, collectionRate: 0.964, reserveStart: 520_000, reserveTarget: 350_000, reserveContribution: 3_500, operatingStart: 118_000, agingStart: [2300, 1200, 600, 1500], insuranceRenewal: 1.12, taxAbatement: 0 },
+  { id: 'HHR', name: 'Hudson Heights Residence', borough: 'Manhattan', type: 'Condominium', units: 64, chargePerUnit: 930, parking: 2400, otherIncome: 1000, taxPerUnit: 0, collectionRate: 0.957, reserveStart: 700_000, reserveTarget: 450_000, reserveContribution: 4_500, operatingStart: 151_000, agingStart: [2600, 1400, 800, 2200], insuranceRenewal: 0.98, taxAbatement: 0 },
 ]
 
 const MONTHS = Array.from({ length: 11 }, (_, i) => `2026-${String(i + 1).padStart(2, '0')}`)
@@ -101,8 +103,8 @@ for (const p of PROPERTIES) {
       payroll: r0(budget.payroll * jitter(0.02) * (m <= 1 ? 1.06 : 1)), // snow-removal overtime
       utilities: r0(budget.utilities * jitter(0.06) * (m === 1 ? 1.12 : 1)), // cold February
       repairs_maintenance: r0(budget.repairs_maintenance * jitter(0.15)),
-      insurance: r0(budget.insurance * (m >= 6 ? 1.12 : 1)), // July renewal above budget
-      property_tax: budget.property_tax,
+      insurance: r0(budget.insurance * (m >= 6 ? p.insuranceRenewal : 1)), // July renewal: above budget for some, re-bid below for others
+      property_tax: r0(budget.property_tax * (1 - p.taxAbatement)),
       management_fee: budget.management_fee,
       administrative: r0(budget.administrative * jitter(0.12)),
     }

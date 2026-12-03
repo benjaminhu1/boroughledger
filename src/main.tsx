@@ -1,7 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
-import '@fontsource-variable/geist'
+import '@fontsource-variable/public-sans'
 import './index.css'
 import { DataProvider } from './state/DataContext'
 import { AppLayout } from './components/layout/AppLayout'
@@ -21,7 +21,7 @@ function NotFound() {
       <EmptyState
         title="Page not found"
         action={
-          <Link to="/" className="text-[13px] font-medium text-forest hover:underline">
+          <Link to="/" className="text-[13px] font-medium text-accent hover:underline">
             Go to the portfolio overview
           </Link>
         }

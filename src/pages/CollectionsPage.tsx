@@ -2,10 +2,11 @@ import { useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useScope } from '../state/DataContext'
 import { summarize, summarizeByProperty, type Summary } from '../lib/finance'
-import { formatCurrency, formatMonth, formatPercent } from '../lib/formatters'
+import { formatCurrency, formatMonth, formatPercent, formatPoints } from '../lib/formatters'
 import { THRESHOLDS } from '../lib/alerts'
 import type { Property } from '../types/finance'
-import { Card, CardHeader, EmptyState, PageHeader, StatusTag } from '../components/ui/primitives'
+import { Card, CardHeader, EmptyState, StatusTag } from '../components/ui/primitives'
+import { PageHeader } from '../components/layout/PageHeader'
 import { KpiBand, KpiCard } from '../components/dashboard/Kpis'
 import { Delta, directionOf } from '../components/ui/Delta'
 import { AgingBar } from '../components/charts/AgingBar'
@@ -40,7 +41,7 @@ export function CollectionsPage() {
       header: 'Property',
       sortValue: (r) => r.property.name,
       render: (r) => (
-        <Link to={`/properties/${r.property.id}`} onClick={(e) => e.stopPropagation()} className="font-medium text-ink hover:text-forest hover:underline">
+        <Link to={`/properties/${r.property.id}`} onClick={(e) => e.stopPropagation()} className="font-medium text-ink underline-offset-2 hover:text-accent hover:underline">
           {r.property.name}
         </Link>
       ),
@@ -52,7 +53,7 @@ export function CollectionsPage() {
       header: 'Rate',
       align: 'right',
       sortValue: (r) => r.summary.collectionRate,
-      render: (r) => formatPercent(r.summary.collectionRate),
+      render: (r) => <span className="font-medium text-ink">{formatPercent(r.summary.collectionRate)}</span>,
     },
     {
       key: 'current',
@@ -84,7 +85,7 @@ export function CollectionsPage() {
         r.summary.collectionRate === null ? (
           <StatusTag tone="neutral">No billing</StatusTag>
         ) : r.summary.collectionRate < THRESHOLDS.collectionRateMin ? (
-          <StatusTag tone="negative">Below target</StatusTag>
+          <StatusTag tone="warning">Below target</StatusTag>
         ) : (
           <StatusTag tone="positive">On target</StatusTag>
         ),
@@ -95,7 +96,7 @@ export function CollectionsPage() {
     <>
       <PageHeader
         title="Collections"
-        subtitle={`Charges, payments and arrears for ${property ? property.name : 'all properties'}. Building-level totals only; no resident data.`}
+        meta={`${property ? property.name : 'All properties'}, ${scope.periodLabel}. Building totals only, no resident data.`}
       />
       {periodRecords.length === 0 ? (
         <Card>
@@ -112,9 +113,10 @@ export function CollectionsPage() {
               value={formatPercent(s.collectionRate)}
               delta={
                 gap === null ? undefined : (
-                  <Delta direction={directionOf(gap)} favorable={gap >= 0} text={`${gap >= 0 ? '+' : '−'}${Math.abs(gap).toFixed(1)} pts vs ${THRESHOLDS.collectionRateMin}% target`} />
+                  <Delta direction={directionOf(gap)} favorable={gap >= 0} text={formatPoints(Math.abs(gap))} title={`${formatPoints(gap)} against the ${THRESHOLDS.collectionRateMin}% target`} />
                 )
               }
+              caption={`Target ${THRESHOLDS.collectionRateMin}%`}
             />
             <KpiCard
               label="Outstanding receivables"
@@ -132,9 +134,9 @@ export function CollectionsPage() {
             <CardHeader
               id="aging-title"
               title="Receivables aging"
-              description={`Balance owed at ${formatMonth(periodEnd)} month-end, by how long it has been outstanding`}
+              meta={`${formatMonth(periodEnd)} month-end, by days outstanding`}
             />
-            <div className="px-5 pb-5">
+            <div className="px-5 pt-1 pb-6 sm:px-6">
               <AgingBar
                 buckets={[
                   { label: '0–30 days', value: aging.receivables_0_30.value },
@@ -144,7 +146,7 @@ export function CollectionsPage() {
                 ]}
               />
               {period.mode === 'month' && split.total !== null && (
-                <p className="num mt-4 border-t border-line-soft pt-3 text-[12.5px] text-muted">
+                <p className="num mt-5 border-t border-line pt-4 text-[13px] text-muted">
                   <span className="font-medium text-ink">{formatCurrency(split.currentUnpaid)}</span> is unpaid from {formatMonth(periodEnd)} charges;{' '}
                   <span className="font-medium text-ink">{formatCurrency(split.carriedOver)}</span> is carried over from earlier months.
                 </p>
@@ -156,7 +158,7 @@ export function CollectionsPage() {
             <CardHeader
               id="coll-table"
               title="Collections by property"
-              description="Lowest collection rate first. “Unpaid” is from this period's charges; the rest of total receivables is older arrears."
+              meta={<span title="“Unpaid” is from this period's charges; the rest of total receivables is older arrears.">Lowest rate first</span>}
             />
             <SortableTable
               caption="Collections by property"

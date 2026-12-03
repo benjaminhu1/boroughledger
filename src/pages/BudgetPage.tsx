@@ -1,15 +1,16 @@
 import { useMemo, useState } from 'react'
-import { Download, Info } from 'lucide-react'
 import { useScope } from '../state/DataContext'
 import { expenseVariance, revenueVariance, summarize, summarizeByProperty, variancePercent } from '../lib/finance'
-import { EXPENSE_LABELS, formatCurrency, formatPercent, formatSignedCurrency, formatSignedPercent } from '../lib/formatters'
+import { EXPENSE_LABELS, formatCurrency, formatPercent } from '../lib/formatters'
 import { EXPENSE_CATEGORIES, type ExpenseCategory } from '../types/finance'
 import { downloadText, toCsv } from '../lib/csv'
 import { fileSlug } from '../lib/exports'
-import { Button, Card, CardHeader, EmptyState, PageHeader, Select, StatusTag, type Tone } from '../components/ui/primitives'
+import { Button, Card, CardHeader, EmptyState, Select, StatusTag, type Tone } from '../components/ui/primitives'
+import { PageHeader } from '../components/layout/PageHeader'
+import { Download } from '../components/ui/icons'
 import { KpiBand, KpiCard } from '../components/dashboard/Kpis'
 import { Delta, directionOf } from '../components/ui/Delta'
-import { BudgetActualChart } from '../components/charts/OtherCharts'
+import { VarianceBridge } from '../components/charts/VarianceBridge'
 import { SortableTable, type Column } from '../components/tables/SortableTable'
 import { CoverageNotice } from '../components/dashboard/CoverageNotice'
 
@@ -47,9 +48,9 @@ const columns: Column<VarianceRow>[] = [
     header: '$ variance',
     align: 'right',
     sortValue: (r) => r.variance,
-    render: (r) => <span className={r.variance < 0 ? 'text-negative' : r.variance > 0 ? 'text-positive' : ''}>{formatSignedCurrency(r.variance)}</span>,
+    render: (r) => <span className={r.variance < 0 ? 'text-down' : r.variance > 0 ? 'text-money' : ''}>{formatCurrency(r.variance)}</span>,
   },
-  { key: 'pct', header: '% variance', align: 'right', sortValue: (r) => r.pct, render: (r) => formatSignedPercent(r.pct) },
+  { key: 'pct', header: '% variance', align: 'right', sortValue: (r) => r.pct, render: (r) => <span className="text-ink-2">{formatPercent(r.pct)}</span> },
   {
     key: 'status',
     header: 'Status',
@@ -92,11 +93,7 @@ export function BudgetPage() {
   )
   const visiblePropertyRows = propertyRows.filter(passesDirection)
 
-  const chartData = EXPENSE_CATEGORIES.filter((c) => category === 'all' || c === category).map((c) => ({
-    label: EXPENSE_LABELS[c],
-    budget: s.expenseBudgets[c],
-    actual: s.expenses[c],
-  }))
+  const bridge = categoryRows.map((r) => ({ label: r.kind === 'revenue' ? 'Income' : r.label, amount: r.variance }))
 
   const exportCsv = () => {
     const header = ['period', 'scope', 'category', 'type', 'budget', 'actual', 'favorable_variance', 'variance_pct', 'status']
@@ -120,10 +117,10 @@ export function BudgetPage() {
     <>
       <PageHeader
         title="Budget vs. actual"
-        subtitle={`Variance analysis for ${property ? property.name : 'all properties'}, ${periodLabel}.`}
+        meta={`${property ? property.name : 'All properties'}, ${periodLabel}`}
         actions={
-          <Button variant="primary" onClick={exportCsv} disabled={!periodRecords.length}>
-            <Download aria-hidden className="size-4" /> Export CSV
+          <Button onClick={exportCsv} disabled={!periodRecords.length}>
+            <Download /> Export CSV
           </Button>
         }
       />
@@ -140,7 +137,15 @@ export function BudgetPage() {
             <KpiCard
               label="Actual operating income"
               value={formatCurrency(s.operatingIncome)}
-              delta={<Delta direction={directionOf(s.incomeVariancePct)} favorable={s.incomeVariance >= 0} text={`${formatSignedCurrency(s.incomeVariance)} vs budget`} />}
+              delta={
+                <Delta
+                  direction={directionOf(s.incomeVariancePct)}
+                  favorable={s.incomeVariance >= 0}
+                  text={s.incomeVariancePct === null ? 'No budget' : formatPercent(Math.abs(s.incomeVariancePct))}
+                  title={`${formatCurrency(Math.abs(s.incomeVariance))} ${s.incomeVariance >= 0 ? 'above' : 'below'} budget`}
+                />
+              }
+              caption={`${formatCurrency(Math.abs(s.incomeVariance))} ${s.incomeVariance >= 0 ? 'above' : 'below'} budget`}
             />
             <KpiCard label="Budgeted operating expenses" value={formatCurrency(s.budgetedExpenses)} />
             <KpiCard
@@ -150,19 +155,20 @@ export function BudgetPage() {
                 <Delta
                   direction={directionOf(expOverPct)}
                   favorable={s.expenseVariance >= 0}
-                  text={expOverPct === null ? 'No budget' : `${formatPercent(Math.abs(expOverPct))} ${expOverPct > 0 ? 'over' : 'under'} budget`}
+                  text={expOverPct === null ? 'No budget' : formatPercent(Math.abs(expOverPct))}
                 />
               }
+              caption={expOverPct === null ? undefined : `${formatCurrency(Math.abs(s.expenseVariance))} ${s.expenseVariance >= 0 ? 'under' : 'over'} budget`}
             />
             <KpiCard
-              label="Operating surplus variance"
-              value={s.surplusVariance === null ? 'N/A' : formatSignedCurrency(s.surplusVariance)}
+              label="Surplus vs budget"
+              value={s.surplusVariance === null ? 'N/A' : formatCurrency(s.surplusVariance)}
               delta={
                 s.surplusVariance === null ? undefined : (
                   <Delta
                     direction={directionOf(s.surplusVariance, 0.5)}
                     favorable={s.surplusVariance >= 0}
-                    text={s.surplusVariance >= 0 ? 'Better than budget' : 'Worse than budget'}
+                    text={s.surplusVariance >= 0 ? 'Better' : 'Worse'}
                   />
                 )
               }
@@ -170,40 +176,35 @@ export function BudgetPage() {
             />
           </KpiBand>
 
-          <div className="flex max-w-[110ch] gap-2.5 px-1 text-[12.5px] leading-relaxed text-muted">
-            <Info aria-hidden className="mt-0.5 size-4 shrink-0 text-forest" />
-            <p>
-              <span className="font-medium text-ink">Sign convention.</span> Variances are shown as favorable (+) or unfavorable (−). For income,
-              variance = actual − budget. For expenses, variance = budget − actual, so spending under budget is positive. % variance = variance ÷
-              |budget|; it reads N/A when the budget is zero, and is not shown for the operating surplus, where a small budgeted surplus would make the ratio misleading. Unfavorable variances of {SIGNIFICANT_PCT}% or more (or with no budget) are marked “Significant”.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-end gap-2">
-            <Select label="Expense category" value={category} onChange={(e) => setCategory(e.target.value as typeof category)} className="w-full sm:w-60">
-              <option value="all">All categories</option>
-              {EXPENSE_CATEGORIES.map((c) => (
-                <option key={c} value={c}>
-                  {EXPENSE_LABELS[c]}
-                </option>
-              ))}
-            </Select>
-            <Select label="Variance" value={direction} onChange={(e) => setDirection(e.target.value as typeof direction)} className="w-full sm:w-48">
-              <option value="all">All variances</option>
-              <option value="favorable">Favorable only</option>
-              <option value="unfavorable">Unfavorable only</option>
-            </Select>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
-            <Card aria-labelledby="bva-chart" className="xl:col-span-2">
-              <CardHeader id="bva-chart" title="Operating expenses: budget vs actual" description={periodLabel} />
-              <div className="px-4 pb-4">
-                <BudgetActualChart data={chartData} />
+          <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-12">
+            <Card aria-labelledby="bva-bridge" className="xl:col-span-5">
+              <CardHeader id="bva-bridge" title="What moved the surplus" meta="Variance vs budget" />
+              <div className="px-5 pt-1 pb-6 sm:px-6">
+                <VarianceBridge items={bridge} />
               </div>
             </Card>
-            <Card aria-labelledby="bva-table" className="overflow-hidden xl:col-span-3">
-              <CardHeader id="bva-table" title="Variance by category" description="Select a column header to sort" />
+            <Card aria-labelledby="bva-table" className="overflow-hidden xl:col-span-7">
+              <CardHeader
+                id="bva-table"
+                title="Variance by category"
+                action={
+                  <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+                    <Select label="Expense category" hideLabel value={category} onChange={(e) => setCategory(e.target.value as typeof category)} className="min-w-0 flex-1 sm:w-52 sm:flex-none">
+                      <option value="all">All categories</option>
+                      {EXPENSE_CATEGORIES.map((c) => (
+                        <option key={c} value={c}>
+                          {EXPENSE_LABELS[c]}
+                        </option>
+                      ))}
+                    </Select>
+                    <Select label="Variance" hideLabel value={direction} onChange={(e) => setDirection(e.target.value as typeof direction)} className="min-w-0 flex-1 sm:w-44 sm:flex-none">
+                      <option value="all">All variances</option>
+                      <option value="favorable">Favorable only</option>
+                      <option value="unfavorable">Unfavorable only</option>
+                    </Select>
+                  </div>
+                }
+              />
               <SortableTable
                 caption={`Budget variance by category, ${periodLabel}`}
                 columns={columns}
@@ -213,21 +214,26 @@ export function BudgetPage() {
                 footer={
                   category === 'all' && direction === 'all' ? (
                     <tr>
-                      <th scope="row" className="py-2.5 pl-5 text-left">
+                      <th scope="row" className="h-11 pl-5 text-left sm:pl-6">
                         Operating surplus
                       </th>
-                      <td className="num px-3 py-2.5 text-right">{formatCurrency(s.budgetedSurplus)}</td>
-                      <td className="num px-3 py-2.5 text-right">{formatCurrency(s.surplus)}</td>
-                      <td className={`num px-3 py-2.5 text-right ${s.surplusVariance === null ? 'text-muted' : s.surplusVariance < 0 ? 'text-negative' : 'text-positive'}`}>
-                        {formatSignedCurrency(s.surplusVariance)}
+                      <td className="num px-3 text-right">{formatCurrency(s.budgetedSurplus)}</td>
+                      <td className="num px-3 text-right">{formatCurrency(s.surplus)}</td>
+                      <td className={`num px-3 text-right ${s.surplusVariance === null ? 'text-muted' : s.surplusVariance < 0 ? 'text-down' : 'text-money'}`}>
+                        {formatCurrency(s.surplusVariance)}
                       </td>
-                      {/* No % for the surplus: a small budgeted surplus makes the ratio meaningless (e.g. −3,464%) */}
-                      <td className="num px-3 py-2.5 text-right text-muted">—</td>
-                      <td className="pr-5" />
+                      {/* No % for the surplus: a small budgeted surplus makes the ratio meaningless (e.g. (3,464%)) */}
+                      <td className="num px-3 text-right text-muted">—</td>
+                      <td className="pr-5 sm:pr-6" />
                     </tr>
                   ) : undefined
                 }
               />
+              <p className="border-t border-line px-5 py-3 text-[12.5px] leading-relaxed text-muted sm:px-6">
+                Positive variances are favorable; unfavorable ones are in parentheses. Income variance is actual − budget; expense variance is budget −
+                actual. % variance divides by |budget| and reads N/A for a zero budget. It is not shown for the surplus, where a small budgeted
+                surplus would make the ratio misleading. “Significant” marks unfavorable variances of {SIGNIFICANT_PCT}% or more, or with no budget.
+              </p>
             </Card>
           </div>
 
@@ -236,7 +242,7 @@ export function BudgetPage() {
               <CardHeader
                 id="bva-prop"
                 title={`Variance by property: ${category === 'all' ? 'total operating expenses' : EXPENSE_LABELS[category].toLowerCase()}`}
-                description="Which buildings drive the portfolio variance"
+                meta="Worst first"
               />
               <SortableTable
                 caption="Expense variance by property"

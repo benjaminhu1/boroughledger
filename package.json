@@ -15,8 +15,7 @@
     "reconcile": "vite-node scripts/reconcile.ts"
   },
   "dependencies": {
-    "@fontsource-variable/geist": "^5.3.0",
-    "lucide-react": "^1.86.0",
+    "@fontsource-variable/public-sans": "^5.3.0",
     "papaparse": "^5.7.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

@@ -1,49 +1,56 @@
 @import 'tailwindcss';
 
+/*
+ * Design tokens. Every colour is defined once with a light and a dark value
+ * (light-dark() follows the system setting), and tints are token + alpha
+ * (bg-money/10), so they adapt to the theme by themselves.
+ *
+ * Colour follows meaning, not decoration:
+ *   money  income, favourable variances
+ *   down   unfavourable variances on a meaningful base
+ *   warn   a flag: below a threshold
+ *   accent selection, focus and links
+ * Everything else is ink, muted or a hairline.
+ */
 @theme {
-  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: 'Public Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 
-  /* Brand palette */
-  --color-forest: #294c3d;
-  --color-forest-hover: #213f32;
-  --color-sidebar: #172b29;
-  --color-sidebar-hover: #213b38;
-  --color-sidebar-active: #2a4642;
-  --color-canvas: #f6f7f9;
-  --color-card: #ffffff;
-  --color-ink: #202f2a;
-  --color-muted: #687770;
-  --color-line: #e1e5e2;
-  --color-line-soft: #eef1ef;
-  --color-mist: #f1f4f2;
+  --color-page: light-dark(#f8f8f6, #0c0c0e);
+  --color-card: light-dark(#ffffff, #151518);
+  --color-soft: light-dark(#f1f1ef, #1d1d21);
+  --color-ink: light-dark(#17171a, #f3f3f5);
+  --color-ink-2: light-dark(#48484d, #c4c4ca);
+  --color-muted: light-dark(#66666d, #8f8f98);
+  --color-line: light-dark(rgb(0 0 0 / 0.075), rgb(255 255 255 / 0.08));
+  --color-line-strong: light-dark(rgb(0 0 0 / 0.14), rgb(255 255 255 / 0.16));
+  --color-accent: light-dark(#3e63dd, #7b96ff);
+  --color-on-accent: light-dark(#ffffff, #0c0c0e);
+  --color-money: light-dark(#0f7f57, #34c48b);
+  --color-down: light-dark(#c9353b, #ff6b70);
+  --color-warn: light-dark(#c98a00, #f6b100);
+  /* Amber text on a light surface needs a darker value to reach 4.5:1 */
+  --color-warn-ink: light-dark(#8a5d00, #f6b100);
+  --color-tip: light-dark(#1f2530, #2a3548);
 
-  /* Status: fill colors for bars/dots, "-ink" variants for small text (WCAG AA) */
-  --color-positive: #38764c;
-  --color-positive-soft: #e8f1ea;
-  --color-warning: #b7792b;
-  --color-warning-ink: #8a5a1c;
-  --color-warning-soft: #faf1e3;
-  --color-negative: #b45345;
-  --color-negative-soft: #f8eae7;
-
-  /* Chart series */
-  --color-sage: #a9c2b4;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 1px 1px rgb(0 0 0 / 0.02);
+  --shadow-pop: 0 12px 32px -8px rgb(0 0 0 / 0.18), 0 0 0 1px rgb(0 0 0 / 0.06);
 }
 
 @layer base {
+  :root {
+    color-scheme: light dark;
+  }
   html {
     -webkit-font-smoothing: antialiased;
   }
   body {
-    @apply bg-canvas text-ink font-sans text-[14px] leading-normal;
+    @apply bg-page text-ink font-sans text-[14px] leading-[1.45];
+    /* Tabular figures everywhere: columns of money line up and values never jitter */
+    font-variant-numeric: tabular-nums;
   }
   :focus-visible {
-    outline: 2px solid var(--color-forest);
+    outline: 2px solid var(--color-accent);
     outline-offset: 2px;
-  }
-  /* Tabular figures so columns of money line up */
-  .num {
-    font-variant-numeric: tabular-nums;
   }
   @media (prefers-reduced-motion: reduce) {
     *,
@@ -55,6 +62,31 @@
   }
 }
 
+@utility num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tick bar used by the target tiles: thin vertical ticks, filled up to the value */
+@utility ticks {
+  display: flex;
+  gap: 3px;
+  height: 28px;
+  & > i {
+    flex: 1;
+    min-width: 2px;
+    border-radius: 1px;
+    background: var(--color-line-strong);
+  }
+}
+
+/* Movement bars: diagonal hatch marks a change, solid marks a level */
+@utility hatch {
+  background:
+    repeating-linear-gradient(45deg, var(--c) 0 2px, transparent 2px 5px),
+    color-mix(in srgb, var(--c) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 45%, transparent);
+}
+
 /* Recharts: keep focus outline off the SVG wrapper; tooltips are styled in components */
 .recharts-wrapper:focus,
 .recharts-surface:focus {
@@ -62,6 +94,9 @@
 }
 
 @media print {
+  :root {
+    color-scheme: light;
+  }
   @page {
     margin: 14mm;
   }

@@ -27,10 +27,11 @@ CSV text ──► csv.ts (Papa Parse) ──► validation.ts ──► Monthly
 | `src/lib/summary.ts` | Rule-based written management summary |
 | `src/lib/exports.ts` | Property summary and statement CSVs |
 | `src/lib/coverage.ts` | Text describing buildings with missing months |
-| `src/lib/formatters.ts` | Currency, percent and month formatting |
+| `src/lib/formatters.ts` | Currency, percent and month formatting; every negative number in accounting parentheses |
 | `src/state/DataContext.tsx` | Active dataset, filters, persistence, `useScope` |
 | `src/pages/` | One component per view (seven routes plus a not-found page) |
-| `src/components/` | Layout, KPI band, tables, charts, alerts panel, UI primitives |
+| `src/components/` | Layout, target tiles and stat strip, tables, charts, alerts panel, UI primitives, the app's own icon set |
+| `src/index.css` | Design tokens: every colour defined once for light and dark mode |
 
 ## Data model
 
@@ -119,7 +120,7 @@ Each alert carries the actual value, the comparison value, an explanation and a 
 
 | Suite | Command | Scope |
 | --- | --- | --- |
-| Unit (Vitest, 71) | `npm test` | Finance functions against a hand-checkable fixture, variance signs, zero budgets, weighted collection rate, balances, coverage gaps, every alert rule at its boundary, CSV validation, export safety, demo-data expectations |
+| Unit (Vitest, 74) | `npm test` | Finance functions against a hand-checkable fixture, variance signs, zero budgets, weighted collection rate, balances, coverage gaps, every alert rule at its boundary, CSV validation, export safety, demo-data expectations |
 | Browser (Playwright, 36) | `npm run test:e2e` | Navigation, filters, sorting, exports matching the screen, import, refresh, empty states, malformed and duplicate files, mobile layout, security headers, no console errors, screenshots |
 | Reconciliation (66 checks) | `npm run reconcile` | Recomputes key figures from the raw CSV without the app's code and compares them with the app and its exports |
 

@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
+import { SortBoth, SortDown, SortUp } from '../ui/icons'
 import { cx } from '../ui/primitives'
 
 export type Column<T> = {
@@ -51,21 +51,21 @@ export function SortableTable<T>({ columns, rows, rowKey, initialSort, caption, 
 
   return (
     <div className="relative overflow-x-auto">
-      <table className="num w-full border-collapse text-[13px]">
+      <table className="num w-full border-collapse text-[13.5px]">
         <caption className="sr-only">{caption}</caption>
         <thead>
-          <tr className="border-y border-line bg-mist/60">
+          <tr className="border-b border-line">
             {columns.map((c) => {
               const active = sort?.key === c.key
               const ariaSort = active ? (sort!.dir === 'asc' ? 'ascending' : 'descending') : undefined
-              const Icon = active ? (sort!.dir === 'asc' ? ArrowUp : ArrowDown) : ArrowUpDown
+              const Icon = active ? (sort!.dir === 'asc' ? SortUp : SortDown) : SortBoth
               return (
                 <th
                   key={c.key}
                   scope="col"
                   aria-sort={ariaSort}
                   className={cx(
-                    'px-3 py-2 text-[12px] font-medium whitespace-nowrap text-muted first:pl-5 last:pr-5',
+                    'h-9 px-3 text-[12.5px] font-normal whitespace-nowrap text-muted first:pl-5 last:pr-5 sm:first:pl-6 sm:last:pr-6',
                     c.align === 'right' ? 'text-right' : 'text-left',
                   )}
                 >
@@ -81,10 +81,7 @@ export function SortableTable<T>({ columns, rows, rowKey, initialSort, caption, 
                     >
                       {c.header}
                       {/* Only the active sort shows its arrow; others appear on hover/focus */}
-                      <Icon
-                        aria-hidden
-                        className={cx('size-3', !active && 'opacity-0 group-hover:opacity-50 group-focus-visible:opacity-50')}
-                      />
+                      <Icon size={12} className={cx(!active && 'opacity-0 group-hover:opacity-60 group-focus-visible:opacity-60')} />
                     </button>
                   ) : (
                     c.header
@@ -104,13 +101,13 @@ export function SortableTable<T>({ columns, rows, rowKey, initialSort, caption, 
             <tr
               key={rowKey(row)}
               onClick={onRowClick ? () => onRowClick(row) : undefined}
-              className={cx('border-b border-line-soft last:border-b-0', onRowClick && 'cursor-pointer transition-colors hover:bg-mist/60')}
+              className={cx('border-b border-line last:border-b-0', onRowClick && 'cursor-pointer transition-colors hover:bg-soft/60')}
             >
               {columns.map((c) => (
                 <td
                   key={c.key}
                   className={cx(
-                    'px-3 py-2.5 whitespace-nowrap first:pl-5 last:pr-5',
+                    'h-11 px-3 whitespace-nowrap first:pl-5 last:pr-5 sm:first:pl-6 sm:last:pr-6',
                     c.align === 'right' && 'text-right',
                     c.className,
                   )}
@@ -121,7 +118,7 @@ export function SortableTable<T>({ columns, rows, rowKey, initialSort, caption, 
             </tr>
           ))}
         </tbody>
-        {footer && <tfoot className="border-t border-line bg-mist/50 font-medium">{footer}</tfoot>}
+        {footer && <tfoot className="border-t border-line-strong font-medium">{footer}</tfoot>}
       </table>
     </div>
   )

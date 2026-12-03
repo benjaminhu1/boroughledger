@@ -1,11 +1,12 @@
 import { formatCurrency, formatPercent } from '../../lib/formatters'
 
-// Green-to-rust: older balances read as more serious
-const COLORS = ['#A9C2B4', '#C79A55', '#B9715F', '#8E3F33']
+// One hue's intensities, ending in the warning and danger hues: older balances read as more serious
+const COLORS = ['color-mix(in srgb, var(--color-ink-2) 30%, transparent)', 'color-mix(in srgb, var(--color-ink-2) 60%, transparent)', 'var(--color-warn)', 'var(--color-down)']
 
 /**
- * Receivables aging as one proportional bar with a legend of amounts and
- * shares. Plain HTML: the legend doubles as the accessible data list.
+ * Receivables aging as a segmented share bar: one rounded pill per bucket,
+ * widths proportional to the balance, with the amounts in a legend under it.
+ * Plain HTML: the legend doubles as the accessible data list.
  */
 export function AgingBar({ buckets }: { buckets: { label: string; value: number | null }[] }) {
   if (buckets.some((b) => b.value === null)) {
@@ -17,20 +18,27 @@ export function AgingBar({ buckets }: { buckets: { label: string; value: number 
 
   return (
     <div>
-      <div aria-hidden className="flex h-3 w-full gap-0.5 overflow-hidden rounded-sm">
-        {values.map((v, i) => (
-          <span key={i} style={{ width: `${(v / total) * 100}%`, background: COLORS[i] }} className="h-full first:rounded-l-sm last:rounded-r-sm" />
-        ))}
+      <div aria-hidden className="flex h-2.5 w-full gap-1">
+        {values.map((v, i) =>
+          v > 0 ? (
+            <span
+              key={i}
+              title={`${buckets[i].label}: ${formatCurrency(v)}`}
+              style={{ flexGrow: v, flexBasis: 0, background: COLORS[i], minWidth: 6 }}
+              className="h-full rounded-full"
+            />
+          ) : null,
+        )}
       </div>
-      <dl className="num mt-4 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
+      <dl className="num mt-5 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
         {buckets.map((b, i) => (
           <div key={b.label}>
-            <dt className="flex items-center gap-1.5 text-[12px] text-muted">
-              <span aria-hidden className="size-2 rounded-sm" style={{ background: COLORS[i] }} />
+            <dt className="flex items-center gap-1.5 text-[13px] text-ink-2">
+              <span aria-hidden className="size-2.5 rounded-[3px]" style={{ background: COLORS[i] }} />
               {b.label}
             </dt>
-            <dd className="mt-0.5 text-[16px] font-semibold text-ink">{formatCurrency(b.value)}</dd>
-            <dd className="text-[12px] text-muted">{formatPercent(((b.value as number) / total) * 100)} of total</dd>
+            <dd className="mt-1 text-[18px] font-medium tracking-[-0.02em] text-ink">{formatCurrency(b.value)}</dd>
+            <dd className="text-[12.5px] text-muted">{formatPercent(((b.value as number) / total) * 100)} of total</dd>
           </div>
         ))}
       </dl>

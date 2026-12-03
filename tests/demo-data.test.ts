@@ -21,6 +21,13 @@ describe('demo dataset', () => {
     expect(alerts.some((a) => a.propertyName === 'Parkview Commons')).toBe(false)
   })
 
+  it('has a mix of favorable and unfavorable buildings in November', () => {
+    const ids = [...new Set(nov.map((r) => r.property_id))]
+    const variances = ids.map((id) => summarize(nov.filter((r) => r.property_id === id)).surplusVariance as number)
+    expect(variances.filter((v) => v > 0).length).toBeGreaterThanOrEqual(2)
+    expect(variances.filter((v) => v < 0).length).toBeGreaterThanOrEqual(2)
+  })
+
   it('condo buildings carry no property tax expense or budget', () => {
     const condos = records.filter((r) => r.property_type === 'Condominium')
     expect(condos.every((r) => r.property_tax_expense === 0 && r.property_tax_budget === 0)).toBe(true)

@@ -1,185 +1,119 @@
-import { useEffect, useState } from 'react'
-import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import {
-  Building2,
-  Database,
-  Download,
-  FileSpreadsheet,
-  LayoutDashboard,
-  Menu,
-  Scale,
-  Wallet,
-  X,
-} from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation, useSearchParams } from 'react-router-dom'
 import { Logo } from './Logo'
-import { Button, Select, SegmentedControl, cx } from '../ui/primitives'
-import { useData, useScope } from '../../state/DataContext'
-import { formatMonth } from '../../lib/formatters'
-import { downloadText } from '../../lib/csv'
-import { fileSlug, propertySummaryCsv } from '../../lib/exports'
+import { cx } from '../ui/primitives'
+import { Close, Menu, PageBudget, PageBuilding, PageCollections, PageData, PageOverview, PageStatement } from '../ui/icons'
+import { useData } from '../../state/DataContext'
 
 export const NAV = [
-  { to: '/', label: 'Overview', icon: LayoutDashboard },
-  { to: '/properties', label: 'Properties', icon: Building2 },
-  { to: '/reports', label: 'Financial reports', icon: FileSpreadsheet },
-  { to: '/budget', label: 'Budget vs. actual', icon: Scale },
-  { to: '/collections', label: 'Collections', icon: Wallet },
-  { to: '/data', label: 'Data management', icon: Database },
+  { to: '/', label: 'Overview', icon: PageOverview },
+  { to: '/properties', label: 'Properties', icon: PageBuilding },
+  { to: '/reports', label: 'Financial reports', icon: PageStatement },
+  { to: '/budget', label: 'Budget vs. actual', icon: PageBudget },
+  { to: '/collections', label: 'Collections', icon: PageCollections },
+  { to: '/data', label: 'Data management', icon: PageData },
 ]
 
-function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
-  const { source } = useData()
+const isCurrent = (to: string, pathname: string) => (to === '/' ? pathname === '/' : pathname.startsWith(to))
+
+/** Desktop navigation: plain text tabs; the current page sits in a soft tinted fill. */
+function TopNav() {
   return (
-    <div className="flex h-full flex-col px-3 py-5">
-      <Link to="/" onClick={onNavigate} className="mb-8 rounded-md px-2">
-        <Logo />
-      </Link>
-      <p className="mb-2 px-3 text-[11.5px] text-[#86A096]">Workspace</p>
-      <nav aria-label="Main">
-        <ul className="flex flex-col gap-0.5">
-          {NAV.map(({ to, label, icon: Icon }) => (
-            <li key={to}>
-              <NavLink
-                to={to}
-                end={to === '/'}
-                onClick={onNavigate}
-                className={({ isActive }) =>
-                  cx(
-                    'flex items-center gap-2.5 rounded-md px-3 py-2 text-[13.5px] transition-colors',
-                    isActive ? 'bg-sidebar-active font-medium text-white' : 'text-[#C5D3CC] hover:bg-sidebar-hover hover:text-white',
-                  )
-                }
-              >
-                <Icon aria-hidden className="size-4 shrink-0" strokeWidth={1.8} />
-                {label}
-              </NavLink>
-            </li>
-          ))}
+    <nav aria-label="Main" className="hidden lg:block">
+      <ul className="flex items-center gap-0.5">
+        {NAV.map(({ to, label }) => (
+          <li key={to}>
+            <NavLink
+              to={to}
+              end={to === '/'}
+              className={({ isActive }) =>
+                cx(
+                  'flex h-8 items-center rounded-[9px] px-3 text-[13.5px] transition-colors',
+                  isActive ? 'bg-accent/[.07] font-medium text-ink ring-1 ring-accent/20 ring-inset' : 'text-ink-2 hover:bg-soft hover:text-ink',
+                )
+              }
+            >
+              {label}
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+}
+
+/**
+ * Phone navigation: a Menu button opening a grid of every page (icon over
+ * label). Closes on a choice, on Escape and on a tap outside.
+ */
+function MenuGrid({ onClose }: { onClose: () => void }) {
+  const { pathname } = useLocation()
+  const panel = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    panel.current?.querySelector<HTMLElement>('a[aria-current="page"], a')?.focus()
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  return (
+    <div className="fixed inset-0 z-40 lg:hidden print:hidden" role="dialog" aria-modal="true" aria-label="Navigation">
+      <div className="absolute inset-0 bg-black/25" onClick={onClose} />
+      <div ref={panel} className="absolute inset-x-3 top-3 rounded-[18px] border border-line bg-card p-3 shadow-pop">
+        <div className="mb-2 flex items-center justify-between pl-2">
+          <Logo />
+          <button type="button" onClick={onClose} className="grid size-9 place-items-center rounded-[10px] text-muted hover:bg-soft" aria-label="Close navigation">
+            <Close size={18} />
+          </button>
+        </div>
+        <ul className="grid grid-cols-3 gap-1.5">
+          {NAV.map(({ to, label, icon: Icon }) => {
+            const current = isCurrent(to, pathname)
+            return (
+              <li key={to}>
+                <Link
+                  to={to}
+                  onClick={onClose}
+                  aria-current={current ? 'page' : undefined}
+                  className={cx(
+                    'flex h-[76px] flex-col items-center justify-center gap-2 rounded-xl px-1 text-center text-[12.5px] leading-tight',
+                    current ? 'bg-accent/[.07] font-medium text-ink ring-1 ring-accent/20 ring-inset' : 'bg-soft/60 text-ink-2 hover:bg-soft',
+                  )}
+                >
+                  <Icon size={18} className={current ? 'text-accent' : 'text-muted'} />
+                  {label}
+                </Link>
+              </li>
+            )
+          })}
         </ul>
-      </nav>
-      <div className="mt-auto border-t border-white/10 px-3 pt-4">
-        <p className="flex items-center gap-2 text-[12.5px] font-medium text-white">
-          <span aria-hidden className={cx('size-1.5 rounded-full', source.kind === 'demo' ? 'bg-[#9CC3AC]' : 'bg-[#E3B877]')} />
-          {source.kind === 'demo' ? 'Demo workspace' : 'Imported data'}
-        </p>
-        <p className="mt-1 text-[11.5px] break-words text-[#9DB3A8]" title={source.kind === 'imported' ? source.fileName : undefined}>
-          {source.kind === 'demo' ? 'Fictional buildings, synthetic figures' : source.fileName}
-        </p>
       </div>
     </div>
   )
 }
 
-function useBreadcrumb() {
+function TopBar({ onOpenMenu }: { onOpenMenu: () => void }) {
   const { pathname } = useLocation()
-  const { properties } = useData()
-  const section = NAV.find((n) => (n.to === '/' ? pathname === '/' : pathname.startsWith(n.to)))
-  const crumbs = [{ label: 'Portfolio', to: '/' }]
-  if (section && section.to !== '/') crumbs.push({ label: section.label, to: section.to })
-  else crumbs.push({ label: 'Overview', to: '/' })
-  const detail = pathname.match(/^\/properties\/([^/]+)/)
-  if (detail) crumbs.push({ label: properties.find((p) => p.id === detail[1])?.name ?? detail[1], to: pathname })
-  return crumbs
-}
-
-function Header({ onOpenMenu }: { onOpenMenu: () => void }) {
-  const { properties, months, propertyId, setPropertyId, period, setMonth, setMode, source } = useData()
-  const scope = useScope()
-  const crumbs = useBreadcrumb()
-  const { pathname } = useLocation()
-  const navigate = useNavigate()
-  const isDataPage = pathname.startsWith('/data')
-
-  const onPropertyChange = (id: string) => {
-    setPropertyId(id)
-    // On the properties pages, the selector opens (or switches) a building
-    if (pathname.startsWith('/properties')) navigate(id === 'all' ? '/properties' : `/properties/${id}`)
-  }
-
-  const exportSummary = () => {
-    const csv = propertySummaryCsv(scope.periodRecords, scope.periodLabel, scope.periodEnd, scope.gaps)
-    downloadText(`boroughledger-${fileSlug(scope.property?.name ?? 'portfolio', scope.periodLabel)}.csv`, csv)
-  }
-
-  const filters = !isDataPage && (
-    <div className="flex flex-wrap items-center gap-2">
-      <Select
-        label="Property"
-        hideLabel
-        value={propertyId}
-        onChange={(e) => onPropertyChange(e.target.value)}
-        className="w-full sm:w-52"
-      >
-        <option value="all">All properties ({properties.length})</option>
-        {properties.map((p) => (
-          <option key={p.id} value={p.id}>
-            {p.name}
-          </option>
-        ))}
-      </Select>
-      <Select label="Reporting month" hideLabel value={period.month} onChange={(e) => setMonth(e.target.value)} className="min-w-0 flex-1 sm:w-40 sm:flex-none">
-        {[...months].reverse().map((m) => (
-          <option key={m} value={m}>
-            {formatMonth(m)}
-          </option>
-        ))}
-      </Select>
-      <SegmentedControl
-        label="Reporting period"
-        value={period.mode}
-        onChange={setMode}
-        options={[
-          { value: 'month', label: 'Month' },
-          { value: 'ytd', label: 'YTD' },
-        ]}
-      />
-    </div>
-  )
-
+  const current = NAV.find((n) => isCurrent(n.to, pathname))
   return (
-    <header className="sticky top-0 z-20 border-b border-line bg-canvas/95 backdrop-blur print:hidden">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 md:px-8">
-        <button
-          type="button"
-          onClick={onOpenMenu}
-          className="-ml-1 rounded-md p-2 text-ink hover:bg-mist lg:hidden"
-          aria-label="Open navigation"
-        >
-          <Menu className="size-5" />
-        </button>
-        <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
-          <ol className="flex items-center gap-1.5 truncate text-[13px] text-muted">
-            {crumbs.map((c, i) => (
-              <li key={c.to + i} className="flex items-center gap-1.5 truncate">
-                {i > 0 && <span aria-hidden className="text-[#B7C1BC]">/</span>}
-                {i === crumbs.length - 1 ? (
-                  <span aria-current="page" className="truncate font-medium text-ink">
-                    {c.label}
-                  </span>
-                ) : (
-                  <Link to={c.to} className="hover:text-ink">
-                    {c.label}
-                  </Link>
-                )}
-              </li>
-            ))}
-          </ol>
-        </nav>
-        {/* Filters sit inline on wide screens and drop to their own row below xl */}
-        {filters && <div className="order-last w-full xl:order-none xl:w-auto">{filters}</div>}
-        {source.kind === 'demo' && (
-          <span
-            className="hidden items-center gap-1.5 rounded-md border border-dashed border-[#C9D0CC] px-2 py-1 text-[11.5px] text-muted sm:inline-flex"
-            title="All buildings and figures are fictional"
+    <header className="sticky top-0 z-20 border-b border-line bg-page/90 backdrop-blur-md print:hidden">
+      <div className="mx-auto flex h-14 max-w-[1440px] items-center gap-6 px-4 sm:px-6 lg:px-8 min-[112.5rem]:max-w-[1640px]">
+        <Link to="/" aria-label="BoroughLedger overview" className="shrink-0 rounded-md">
+          <Logo />
+        </Link>
+        <TopNav />
+        <div className="ml-auto flex items-center gap-2 lg:hidden">
+          {current && <span className="text-[13px] text-muted">{current.label}</span>}
+          <button
+            type="button"
+            onClick={onOpenMenu}
+            className="flex h-9 items-center gap-1.5 rounded-[10px] border border-line-strong bg-card px-3 text-[13px] font-medium text-ink"
+            aria-label="Open navigation"
           >
-            Demo data
-          </span>
-        )}
-        <Button variant="primary" onClick={exportSummary} disabled={scope.periodRecords.length === 0}>
-          <Download aria-hidden className="size-4" />
-          <span className="hidden sm:inline">Export report</span>
-          <span className="sm:hidden">Export</span>
-        </Button>
+            <Menu />
+            Menu
+          </button>
+        </div>
       </div>
     </header>
   )
@@ -200,56 +134,34 @@ function usePropertyQueryParam() {
 }
 
 export function AppLayout() {
-  const [drawerOpen, setDrawerOpen] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const closeMenu = useCallback(() => setMenuOpen(false), [])
   const { pathname } = useLocation()
   usePropertyQueryParam()
 
   useEffect(() => {
     window.scrollTo(0, 0)
+    setMenuOpen(false)
   }, [pathname])
 
-  useEffect(() => {
-    if (!drawerOpen) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setDrawerOpen(false)
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [drawerOpen])
-
   return (
-    <div className="min-h-screen lg:pl-[220px] print:pl-0">
+    <div className="min-h-screen">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-card focus:px-3 focus:py-2"
       >
         Skip to content
       </a>
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[220px] bg-sidebar lg:block print:hidden">
-        <SidebarContent />
-      </aside>
-      {drawerOpen && (
-        <div className="fixed inset-0 z-40 lg:hidden print:hidden" role="dialog" aria-modal="true" aria-label="Navigation">
-          <div className="absolute inset-0 bg-[#0f1d1b]/50" onClick={() => setDrawerOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 w-[260px] bg-sidebar shadow-xl">
-            <button
-              type="button"
-              onClick={() => setDrawerOpen(false)}
-              className="absolute top-4 right-3 rounded-md p-1.5 text-[#C5D3CC] hover:bg-sidebar-hover hover:text-white"
-              aria-label="Close navigation"
-              autoFocus
-            >
-              <X className="size-5" />
-            </button>
-            <SidebarContent onNavigate={() => setDrawerOpen(false)} />
-          </aside>
-        </div>
-      )}
-      <Header onOpenMenu={() => setDrawerOpen(true)} />
-      <main id="main" className="mx-auto max-w-[1360px] px-4 py-6 md:px-8 md:py-7 print:max-w-none print:p-0">
+      <TopBar onOpenMenu={() => setMenuOpen(true)} />
+      {menuOpen && <MenuGrid onClose={closeMenu} />}
+      <main
+        id="main"
+        className="mx-auto max-w-[1440px] px-4 pt-6 pb-10 sm:px-6 lg:px-8 lg:pt-7 min-[112.5rem]:max-w-[1640px] print:max-w-none print:p-0"
+      >
         <Outlet />
       </main>
-      <footer className="mx-auto max-w-[1360px] px-4 pb-8 text-[12px] text-muted md:px-8 print:hidden">
-        BoroughLedger is a student portfolio project. Simplified demonstration analytics, not accounting software. All buildings and
-        figures in the demo dataset are fictional.
+      <footer className="mx-auto max-w-[1440px] border-t border-line px-4 py-5 text-[12px] text-muted sm:px-6 lg:px-8 min-[112.5rem]:max-w-[1640px] print:hidden">
+        BoroughLedger is a student portfolio project: simplified analytics, not accounting software. The demo buildings and figures are fictional.
       </footer>
     </div>
   )

@@ -8,7 +8,7 @@ import { generateAlerts } from '../src/lib/alerts'
 import { buildManagementSummary } from '../src/lib/summary'
 import { csvCell, parseFinancialCsv, toCsv } from '../src/lib/csv'
 import { propertySummaryCsv, statementCsv } from '../src/lib/exports'
-import { formatPercent } from '../src/lib/formatters'
+import { formatCompactCurrency, formatCurrency, formatPercent, formatPoints } from '../src/lib/formatters'
 import { validateRows } from '../src/lib/validation'
 import { ALL_COLUMNS } from '../src/lib/schema'
 import { makeRecord } from './fixtures'
@@ -144,8 +144,8 @@ describe('import error reporting', () => {
 })
 
 describe('percent formatting', () => {
-  it('uses a true minus sign and never shows −0.0%', () => {
-    expect(formatPercent(-6.6)).toBe('−6.6%')
+  it('puts negatives in parentheses and never shows (0.0%)', () => {
+    expect(formatPercent(-6.6)).toBe('(6.6%)')
     expect(formatPercent(-0.04)).toBe('0.0%')
     expect(formatPercent(12.345)).toBe('12.3%')
   })
@@ -180,5 +180,22 @@ describe('exports disclose missing months', () => {
 
   it('complete data adds no note', () => {
     expect(statementCsv([a], null, 'Alpha', 'November 2026', '2026-11', [])).not.toContain('Incomplete')
+  })
+})
+
+describe('one negative-number format', () => {
+  it('uses accounting parentheses for amounts, compact amounts and point gaps', () => {
+    expect(formatCurrency(-4306)).toBe('($4,306)')
+    expect(formatCurrency(4434)).toBe('$4,434')
+    expect(formatCurrency(-0.4)).toBe('$0')
+    expect(formatCompactCurrency(-20_000)).toBe('($20k)')
+    expect(formatCompactCurrency(-0.2)).toBe('$0')
+    expect(formatPoints(-1.24)).toBe('(1.2 pts)')
+    expect(formatPoints(3.6)).toBe('3.6 pts')
+  })
+
+  it('never renders a minus or plus sign', () => {
+    const samples = [formatCurrency(-1), formatCompactCurrency(-5_000_000), formatPercent(-12.5), formatPoints(-0.9)]
+    for (const s of samples) expect(s).not.toMatch(/[−+-]/)
   })
 })

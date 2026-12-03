@@ -1,6 +1,5 @@
 import type { ExpenseCategory, IncomeField } from '../types/finance'
 
-const usd0 = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })
 // Accounting style: negative amounts in parentheses, e.g. ($4,917)
 const usdAccounting = new Intl.NumberFormat('en-US', {
   style: 'currency',
@@ -10,46 +9,40 @@ const usdAccounting = new Intl.NumberFormat('en-US', {
 })
 
 /**
- * $12,345, or ($12,345) when negative (accounting convention used across
- * statements and tables). Never shows NaN/Infinity: invalid numbers render as
- * an em dash. Variances use formatSignedCurrency instead.
+ * One convention for every negative number in the app: accounting
+ * parentheses. $12,345 / ($12,345), 6.6% / (6.6%), $248k / ($248k).
+ * Variances use the same format; a positive variance is favorable (see
+ * finance.ts), so no "+" is shown. Invalid numbers render as an em dash or
+ * N/A, never NaN/Infinity, and rounding never produces "($0)" or "(0.0%)".
  */
 export function formatCurrency(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—'
-  // Avoid "($0)" after rounding
   return usdAccounting.format(Math.round(value) === 0 ? 0 : value)
 }
 
-/** Signed currency for variances: +$1,200 / −$1,200 */
-export function formatSignedCurrency(value: number | null | undefined): string {
-  if (value === null || value === undefined || !Number.isFinite(value)) return '—'
-  const rounded = Math.round(value)
-  if (rounded === 0) return '$0'
-  return `${rounded > 0 ? '+' : '−'}${usd0.format(Math.abs(rounded))}`
-}
-
-/** Compact currency for chart axes: $248k, $1.2M */
+/** Compact currency for chart axes and dense cells: $248k, $1.2M, ($4k) */
 export function formatCompactCurrency(value: number): string {
   if (!Number.isFinite(value)) return '—'
   const abs = Math.abs(value)
-  const sign = value < 0 ? '−' : ''
-  if (abs >= 1_000_000) return `${sign}$${(abs / 1_000_000).toFixed(abs >= 10_000_000 ? 0 : 1)}M`
-  if (abs >= 1_000) return `${sign}$${Math.round(abs / 1_000)}k`
-  return `${sign}$${Math.round(abs)}`
+  let body: string
+  if (abs >= 1_000_000) body = `$${(abs / 1_000_000).toFixed(abs >= 10_000_000 ? 0 : 1)}M`
+  else if (abs >= 1_000) body = `$${Math.round(abs / 1_000)}k`
+  else body = `$${Math.round(abs)}`
+  return value < 0 && body !== '$0' ? `(${body})` : body
 }
 
 export function formatPercent(value: number | null | undefined, digits = 1): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return 'N/A'
-  const fixed = value.toFixed(digits)
-  // Typographic minus, matching signed amounts; no "-0.0%" after rounding
-  return Number(fixed) === 0 ? `${(0).toFixed(digits)}%` : `${fixed.replace('-', '−')}%`
+  const abs = Math.abs(value).toFixed(digits)
+  // No "(0.0%)" after rounding
+  return value < 0 && Number(abs) !== 0 ? `(${abs}%)` : `${abs}%`
 }
 
-export function formatSignedPercent(value: number | null | undefined, digits = 1): string {
+/** Percentage-point gap, same convention: 1.2 pts / (1.2 pts) */
+export function formatPoints(value: number | null | undefined, digits = 1): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return 'N/A'
-  const fixed = value.toFixed(digits)
-  if (Number(fixed) === 0) return `${(0).toFixed(digits)}%`
-  return `${value > 0 ? '+' : '−'}${Math.abs(value).toFixed(digits)}%`
+  const abs = Math.abs(value).toFixed(digits)
+  return value < 0 && Number(abs) !== 0 ? `(${abs} pts)` : `${abs} pts`
 }
 
 /** "2026-11" -> "November 2026" */
