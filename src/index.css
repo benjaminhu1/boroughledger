@@ -40,6 +40,13 @@
   :root {
     color-scheme: light dark;
   }
+  /* A theme picked in the app overrides the system setting */
+  :root[data-theme='light'] {
+    color-scheme: light;
+  }
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+  }
   html {
     -webkit-font-smoothing: antialiased;
   }
@@ -94,7 +101,8 @@
 }
 
 @media print {
-  :root {
+  :root,
+  :root[data-theme] {
     color-scheme: light;
   }
   @page {

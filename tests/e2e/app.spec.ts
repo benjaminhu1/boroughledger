@@ -162,3 +162,28 @@ test('unknown routes show a not-found page', async ({ page }) => {
   await page.goto('/properties/XYZ')
   await expect(page.getByText('Property not found')).toBeVisible()
 })
+
+test('theme toggle pins light or dark, survives a reload, and can follow the system again', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.goto('/')
+  const html = page.locator('html')
+  const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor)
+  const lightBg = await bg()
+  const toggle = page.getByRole('group', { name: 'Color theme' })
+  await toggle.getByRole('button', { name: 'Dark theme' }).click()
+  await expect(html).toHaveAttribute('data-theme', 'dark')
+  expect(await bg()).not.toBe(lightBg)
+  // The saved choice is applied by theme-init.js before the app loads
+  await page.reload()
+  await expect(html).toHaveAttribute('data-theme', 'dark')
+  await expect(toggle.getByRole('button', { name: 'Dark theme' })).toHaveAttribute('aria-pressed', 'true')
+  await toggle.getByRole('button', { name: 'Match system theme' }).click()
+  await expect(html).not.toHaveAttribute('data-theme', /.*/)
+  expect(await bg()).toBe(lightBg)
+  // On phones the toggle lives in the navigation menu
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(toggle).toBeHidden()
+  await page.getByRole('button', { name: 'Open navigation' }).click()
+  await page.getByRole('dialog', { name: 'Navigation' }).getByRole('button', { name: 'Light theme' }).click()
+  await expect(html).toHaveAttribute('data-theme', 'light')
+})

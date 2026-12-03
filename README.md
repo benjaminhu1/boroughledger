@@ -39,6 +39,7 @@ I study Finance and Computer Science at the University of Rochester. I wanted a 
 - **Collections:** charges billed against collected, receivables aging, and current-month arrears shown separately from older balances.
 - **CSV import:** drag-and-drop upload with row-level validation and a preview. Files are processed in the browser and never uploaded.
 - **Management summary:** a short written report generated from the active data by fixed rules.
+- **Light and dark themes:** follows the system setting by default; a toggle in the top bar (or the phone menu) pins light or dark and remembers the choice.
 
 ## Screenshots
 
@@ -55,6 +56,8 @@ I study Finance and Computer Science at the University of Rochester. I wanted a 
   &nbsp;
   <img src="docs/screenshots/mobile-reports.png" alt="Financial report on a phone" width="260">
 </p>
+
+![Overview in the dark theme](docs/screenshots/desktop-overview-dark.png)
 
 Tablet and phone versions of every page are in [docs/screenshots](docs/screenshots).
 
@@ -105,11 +108,11 @@ The app opens on the demo dataset. To use your own data, go to **Data management
 | Command | What it checks | Latest result |
 | --- | --- | --- |
 | `npm test` | Unit tests: calculations against a hand-checkable fixture, variance signs, zero budgets, weighted collection rates, balances, alert thresholds, CSV validation | 74 / 74 passed |
-| `npm run test:e2e` | Browser tests in Chromium: navigation, filters, imports, exports matching the screen, malformed files, refresh, mobile layout, security headers, console errors | 36 / 36 passed |
+| `npm run test:e2e` | Browser tests in Chromium: navigation, filters, imports, exports matching the screen, malformed files, refresh, mobile layout, theme toggle, security headers, console errors | 37 / 37 passed |
 | `npm run reconcile` | Recomputes key figures from the raw CSV without the app's code and compares them with the app and its exports | 66 / 66 checks passed |
 | `npm run build` | Type check and production build | Passed |
 
-The browser suite also passes against the live site, 33 / 33, excluding the screenshot capture. To repeat that run:
+The browser suite also passes against the live site, 34 / 34, excluding the screenshot capture. To repeat that run:
 
 ```bash
 BASE_URL=https://boroughledger.vercel.app npx playwright test tests/e2e/app.spec.ts tests/e2e/qa.spec.ts

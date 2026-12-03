@@ -68,6 +68,14 @@ export const PageData = icon(
 )
 export const Menu = icon(<path d="M2.75 4.75h10.5M2.75 8h10.5m-10.5 3.25h10.5" />, 'Menu')
 
+/** Theme toggle */
+export const Sun = icon(
+  <path d="M8 10.75a2.75 2.75 0 1 0 0-5.5 2.75 2.75 0 0 0 0 5.5zM8 1.75v1.5m0 9.5v1.5M1.75 8h1.5m9.5 0h1.5M3.6 3.6l1.05 1.05m6.7 6.7 1.05 1.05m0-8.8-1.05 1.05m-6.7 6.7L3.6 12.4" />,
+  'Sun',
+)
+export const Moon = icon(<path d="M13.25 9.6A5.5 5.5 0 0 1 6.4 2.75a5.5 5.5 0 1 0 6.85 6.85z" />, 'Moon')
+export const Monitor = icon(<path d="M2.5 3.25h11v7.5h-11zM6 13.25h4M8 10.75v2.5" />, 'Monitor')
+
 /** Sort indicators for table headers */
 export const SortUp = icon(<path d="M8 12.5v-9M4.75 6.75 8 3.5l3.25 3.25" />, 'SortUp')
 export const SortDown = icon(<path d="M8 3.5v9m-3.25-3.25L8 12.5l3.25-3.25" />, 'SortDown')

@@ -34,6 +34,10 @@ for (const size of SIZES) {
       await page.goto('/')
       await page.waitForTimeout(900)
       await page.screenshot({ path: 'docs/screenshots/desktop-overview-full.png', fullPage: true })
+      // Dark theme, picked with the toggle
+      await page.getByRole('button', { name: 'Dark theme' }).click()
+      await page.waitForTimeout(300)
+      await page.screenshot({ path: 'docs/screenshots/desktop-overview-dark.png' })
     }
   })
 }

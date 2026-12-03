@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useSearchParams } from 'react-router-dom'
 import { Logo } from './Logo'
+import { ThemeToggle } from './ThemeToggle'
 import { cx } from '../ui/primitives'
 import { Close, Menu, PageBudget, PageBuilding, PageCollections, PageData, PageOverview, PageStatement } from '../ui/icons'
 import { useData } from '../../state/DataContext'
@@ -87,6 +88,10 @@ function MenuGrid({ onClose }: { onClose: () => void }) {
             )
           })}
         </ul>
+        <div className="mt-3 flex items-center justify-between border-t border-line px-2 pt-3">
+          <span className="text-[13px] text-muted">Theme</span>
+          <ThemeToggle />
+        </div>
       </div>
     </div>
   )
@@ -102,6 +107,7 @@ function TopBar({ onOpenMenu }: { onOpenMenu: () => void }) {
           <Logo />
         </Link>
         <TopNav />
+        <ThemeToggle className="ml-auto hidden lg:inline-flex" />
         <div className="ml-auto flex items-center gap-2 lg:hidden">
           {current && <span className="text-[13px] text-muted">{current.label}</span>}
           <button
